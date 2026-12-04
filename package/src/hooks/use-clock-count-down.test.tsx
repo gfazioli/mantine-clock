@@ -419,6 +419,25 @@ describe('useClockCountDown', () => {
     expect(result.current.seconds).toBe(6);
   });
 
+  it('completes when paused after the end, before the late tick runs', () => {
+    const onCompleted = jest.fn();
+    const { result } = renderHook(() =>
+      useClockCountDown({ seconds: 2, onCountDownCompleted: onCompleted })
+    );
+
+    // The clock passes the end while the tick is still waiting (a throttled tab)
+    jest.setSystemTime(Date.now() + 2100);
+    act(() => {
+      result.current.pause();
+    });
+    expect(result.current.isCompleted).toBe(true);
+    expect(result.current.totalMilliseconds).toBe(0);
+    expect(onCompleted).toHaveBeenCalledTimes(1);
+
+    advance(5000);
+    expect(onCompleted).toHaveBeenCalledTimes(1);
+  });
+
   it('ignores pause while not running', () => {
     const { result } = renderHook(() => useClockCountDown({ enabled: false, seconds: 10 }));
     advance(3000);
