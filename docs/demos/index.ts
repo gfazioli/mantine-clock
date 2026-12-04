@@ -20,6 +20,7 @@ export { worldClocks as useClockWorldClocks } from './useClock.demo.worldClocks'
 // useClockCountDown hook demos
 export { interactive as useClockCountDownInteractive } from './useClockCountDown.demo.interactive';
 export { targetDates as useClockCountDownTargetDates } from './useClockCountDown.demo.targetDates';
+export { roundUp as useClockCountDownRoundUp } from './useClockCountDown.demo.roundUp';
 
 // New feature demos
 export { digital } from './Clock.demo.digital';
