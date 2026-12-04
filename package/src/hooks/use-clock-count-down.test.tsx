@@ -276,26 +276,34 @@ describe('useClockCountDown', () => {
 
   // --- Ticks on a grid of whole intervals (#56) ---
 
-  // Renders the hook and records the whole seconds it shows while running
-  const recordSeconds = (options: Parameters<typeof useClockCountDown>[0]) => {
+  type Countdown = ReturnType<typeof useClockCountDown>;
+
+  // Renders the hook and records each new value it shows while running
+  const record = (
+    options: Parameters<typeof useClockCountDown>[0],
+    pick: (countdown: Countdown) => number = (countdown) => countdown.seconds
+  ) => {
     const shown: number[] = [];
     const hook = renderHook(() => {
       const countdown = useClockCountDown(options);
-      if (countdown.isRunning && shown[shown.length - 1] !== countdown.seconds) {
-        shown.push(countdown.seconds);
+      if (countdown.isRunning && shown[shown.length - 1] !== pick(countdown)) {
+        shown.push(pick(countdown));
       }
       return countdown;
     });
     return { shown, ...hook };
   };
 
+  const advance = (ms: number) =>
+    act(() => {
+      jest.advanceTimersByTime(ms);
+    });
+
   // One act per step: React renders the updates of one act together, so a single long
   // act would show only its last value
   const advanceInSteps = (step: number, total: number) => {
     for (let elapsed = 0; elapsed < total; elapsed += step) {
-      act(() => {
-        jest.advanceTimersByTime(step);
-      });
+      advance(step);
     }
   };
 
@@ -313,7 +321,7 @@ describe('useClockCountDown', () => {
 
   it('shows every second when each tick runs a few milliseconds late', () => {
     const onCompleted = jest.fn();
-    const { shown, result } = recordSeconds({ seconds: 5, onCountDownCompleted: onCompleted });
+    const { shown, result } = record({ seconds: 5, onCountDownCompleted: onCompleted });
 
     // Every timer from here on sees the clock 3 ms past its due time
     jest.setSystemTime(Date.now() + 3);
@@ -327,26 +335,16 @@ describe('useClockCountDown', () => {
 
   it('aligns target-mode ticks to whole seconds before the target', () => {
     const onCompleted = jest.fn();
-    const target = new Date(Date.now() + 3400);
-    const reported: number[] = [];
-    const { result } = renderHook(() => {
-      const countdown = useClockCountDown({
-        targetDate: target,
-        onCountDownCompleted: onCompleted,
-      });
-      if (countdown.isRunning) {
-        reported.push(countdown.totalMilliseconds);
-      }
-      return countdown;
-    });
+    const { shown, result } = record(
+      { targetDate: new Date(Date.now() + 3400), onCountDownCompleted: onCompleted },
+      (countdown) => countdown.totalMilliseconds
+    );
 
     expect(result.current.totalMilliseconds).toBe(3400);
     expect(result.current.seconds).toBe(3);
 
     const at = (ms: number) => {
-      act(() => {
-        jest.advanceTimersByTime(ms);
-      });
+      advance(ms);
       return result.current.totalMilliseconds;
     };
 
@@ -359,28 +357,19 @@ describe('useClockCountDown', () => {
     expect(at(1)).toBe(0); // +3400
     expect(onCompleted).toHaveBeenCalledTimes(1);
     expect(result.current.isCompleted).toBe(true);
-    expect([...new Set(reported)]).toEqual([3400, 3000, 2000, 1000]);
+    expect(shown).toEqual([3400, 3000, 2000, 1000]);
   });
 
   it('reports the next grid value after a tick more than half an interval late, never one twice', () => {
-    const reported: number[] = [];
-    renderHook(() => {
-      const countdown = useClockCountDown({ seconds: 5 });
-      if (countdown.isRunning && reported[reported.length - 1] !== countdown.totalMilliseconds) {
-        reported.push(countdown.totalMilliseconds);
-      }
-      return countdown;
-    });
+    const { shown } = record({ seconds: 5 }, (countdown) => countdown.totalMilliseconds);
 
     // The first tick runs 600 ms late
     jest.setSystemTime(Date.now() + 600);
-    act(() => {
-      jest.advanceTimersByTime(1000);
-    });
-    expect(reported).toEqual([5000, 3000]);
+    advance(1000);
+    expect(shown).toEqual([5000, 3000]);
 
     advanceInSteps(1000, 5000);
-    expect(reported).toEqual([5000, 3000, 2000, 1000]);
+    expect(shown).toEqual([5000, 3000, 2000, 1000]);
   });
 
   it('does not complete early when the last tick before the end runs late', () => {
@@ -391,15 +380,11 @@ describe('useClockCountDown', () => {
 
     // The tick due at +1000 runs at +1600, 400 ms before the end
     jest.setSystemTime(Date.now() + 600);
-    act(() => {
-      jest.advanceTimersByTime(1000);
-    });
+    advance(1000);
     expect(result.current.totalMilliseconds).toBe(1000);
     expect(onCompleted).not.toHaveBeenCalled();
 
-    act(() => {
-      jest.advanceTimersByTime(400);
-    });
+    advance(400);
     expect(result.current.isCompleted).toBe(true);
     expect(onCompleted).toHaveBeenCalledTimes(1);
   });
@@ -408,18 +393,14 @@ describe('useClockCountDown', () => {
     const onCompleted = jest.fn();
     renderHook(() => useClockCountDown({ seconds: 2, onCountDownCompleted: onCompleted }));
 
-    act(() => {
-      jest.advanceTimersByTime(5000);
-    });
+    advance(5000);
     expect(onCompleted).toHaveBeenCalledTimes(1);
   });
 
   it('shows the exact time left while paused and resumes on its own grid (#65)', () => {
     const { result } = renderHook(() => useClockCountDown({ seconds: 10 }));
 
-    act(() => {
-      jest.advanceTimersByTime(2500);
-    });
+    advance(2500);
     act(() => {
       result.current.pause();
     });
@@ -427,26 +408,20 @@ describe('useClockCountDown', () => {
     expect(result.current.totalMilliseconds).toBe(7500);
     expect(result.current.seconds).toBe(7);
 
-    act(() => {
-      jest.advanceTimersByTime(3000);
-    });
+    advance(3000);
     expect(result.current.totalMilliseconds).toBe(7500);
 
     act(() => {
       result.current.resume();
     });
-    act(() => {
-      jest.advanceTimersByTime(1000);
-    });
+    advance(1000);
     expect(result.current.totalMilliseconds).toBe(6500);
     expect(result.current.seconds).toBe(6);
   });
 
   it('ignores pause while not running', () => {
     const { result } = renderHook(() => useClockCountDown({ enabled: false, seconds: 10 }));
-    act(() => {
-      jest.advanceTimersByTime(3000);
-    });
+    advance(3000);
     act(() => {
       result.current.pause();
     });
@@ -459,22 +434,16 @@ describe('useClockCountDown', () => {
   it('re-aligns its grid when reset while running', () => {
     const { result } = renderHook(() => useClockCountDown({ seconds: 5 }));
 
-    act(() => {
-      jest.advanceTimersByTime(1500);
-    });
+    advance(1500);
     act(() => {
       result.current.reset();
     });
     expect(result.current.isRunning).toBe(true);
     expect(result.current.totalMilliseconds).toBe(5000);
 
-    act(() => {
-      jest.advanceTimersByTime(500);
-    });
+    advance(500);
     expect(result.current.totalMilliseconds).toBe(5000);
-    act(() => {
-      jest.advanceTimersByTime(500);
-    });
+    advance(500);
     expect(result.current.totalMilliseconds).toBe(4000);
   });
 
@@ -511,7 +480,7 @@ describe('useClockCountDown', () => {
   });
 
   it('never shows 0 while running with roundUp and sub-second updates', () => {
-    const { shown, result } = recordSeconds({ seconds: 5, updateFrequency: 250, roundUp: true });
+    const { shown, result } = record({ seconds: 5, updateFrequency: 250, roundUp: true });
 
     advanceInSteps(250, 6000);
 
@@ -521,7 +490,7 @@ describe('useClockCountDown', () => {
   });
 
   it('shows 0 for the last second with sub-second updates by default', () => {
-    const { shown } = recordSeconds({ seconds: 2, updateFrequency: 250 });
+    const { shown } = record({ seconds: 2, updateFrequency: 250 });
 
     advanceInSteps(250, 3000);
 

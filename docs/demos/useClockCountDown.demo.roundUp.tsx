@@ -8,6 +8,16 @@ import { useClockCountDown } from '@gfazioli/mantine-clock';
 import { Button, Group, Paper, Stack, Text } from '@mantine/core';
 import { useState } from 'react';
 
+function Display({ title, countdown }: { title: string; countdown: ReturnType<typeof useClockCountDown> }) {
+  return (
+    <Paper p="md" withBorder ta="center">
+      <Text size="sm" c="dimmed">{title}</Text>
+      <Text fz={40} fw={700}>{countdown.seconds}</Text>
+      <Text size="xs" c="dimmed">{countdown.isRunning ? 'running' : 'completed'}</Text>
+    </Paper>
+  );
+}
+
 function Countdowns() {
   // Four updates a second, so the time left is often between whole seconds
   const roundedDown = useClockCountDown({ seconds: 5, updateFrequency: 250 });
@@ -15,16 +25,8 @@ function Countdowns() {
 
   return (
     <Group grow>
-      <Paper p="md" withBorder ta="center">
-        <Text size="sm" c="dimmed">Default</Text>
-        <Text fz={40} fw={700}>{roundedDown.seconds}</Text>
-        <Text size="xs" c="dimmed">{roundedDown.isRunning ? 'running' : 'completed'}</Text>
-      </Paper>
-      <Paper p="md" withBorder ta="center">
-        <Text size="sm" c="dimmed">roundUp</Text>
-        <Text fz={40} fw={700}>{roundedUp.seconds}</Text>
-        <Text size="xs" c="dimmed">{roundedUp.isRunning ? 'running' : 'completed'}</Text>
-      </Paper>
+      <Display title="Default" countdown={roundedDown} />
+      <Display title="roundUp" countdown={roundedUp} />
     </Group>
   );
 }
@@ -42,6 +44,28 @@ function Demo() {
 }
 `;
 
+function Display({
+  title,
+  countdown,
+}: {
+  title: string;
+  countdown: ReturnType<typeof useClockCountDown>;
+}) {
+  return (
+    <Paper p="md" withBorder ta="center">
+      <Text size="sm" c="dimmed">
+        {title}
+      </Text>
+      <Text fz={40} fw={700}>
+        {countdown.seconds}
+      </Text>
+      <Text size="xs" c="dimmed">
+        {countdown.isRunning ? 'running' : 'completed'}
+      </Text>
+    </Paper>
+  );
+}
+
 function Countdowns() {
   // Four updates a second, so the time left is often between whole seconds
   const roundedDown = useClockCountDown({ seconds: 5, updateFrequency: 250 });
@@ -49,28 +73,8 @@ function Countdowns() {
 
   return (
     <Group grow>
-      <Paper p="md" withBorder ta="center">
-        <Text size="sm" c="dimmed">
-          Default
-        </Text>
-        <Text fz={40} fw={700}>
-          {roundedDown.seconds}
-        </Text>
-        <Text size="xs" c="dimmed">
-          {roundedDown.isRunning ? 'running' : 'completed'}
-        </Text>
-      </Paper>
-      <Paper p="md" withBorder ta="center">
-        <Text size="sm" c="dimmed">
-          roundUp
-        </Text>
-        <Text fz={40} fw={700}>
-          {roundedUp.seconds}
-        </Text>
-        <Text size="xs" c="dimmed">
-          {roundedUp.isRunning ? 'running' : 'completed'}
-        </Text>
-      </Paper>
+      <Display title="Default" countdown={roundedDown} />
+      <Display title="roundUp" countdown={roundedUp} />
     </Group>
   );
 }
