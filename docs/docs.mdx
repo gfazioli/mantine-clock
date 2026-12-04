@@ -83,7 +83,7 @@ export const hooksData = {
         name: 'updateFrequency',
         type: { name: 'number' },
         description:
-          'The frequency (in milliseconds) at which the countdown updates',
+          'The frequency (in milliseconds) at which the countdown updates. Ticks are aligned to whole intervals: before the target in target mode, from the start or the last resume in duration mode',
         required: false,
         defaultValue: { value: '1000' },
       },
@@ -158,6 +158,14 @@ export const hooksData = {
           'Callback function called when countdown reaches zero',
         required: false,
         defaultValue: null,
+      },
+      roundUp: {
+        name: 'roundUp',
+        type: { name: 'boolean' },
+        description:
+          'Round days, hours, minutes, seconds and the formatted strings up to the next whole second, so the display starts at the full duration and shows zero only on completion. totalMilliseconds and milliseconds stay exact',
+        required: false,
+        defaultValue: { value: 'false' },
       },
     },
   },
@@ -795,12 +803,12 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Callback on every tick" note="onTick receives the milliseconds left on every tick, in the hook and on Stat.Countdown" /></Table.Td>
-      <Table.Td ta="center"><No /></Table.Td>
+      <Table.Td><Cap title="Ticks aligned to whole intervals" note="Both report every tick on a grid of whole intervals, anchored to targetDate in target mode and to the start (or the last resume) in duration mode, so 5 seconds read 5, 4, 3, 2, 1, 0 and 0 arrives with completion; a tick more than half an interval late skips one value in both. Between whole seconds (a target's first value, a countdown paused mid-second, intervals under a second), core's hook rounds a target's first value up to the interval and Stat.Countdown rounds what it shows up; here the units round down, or up to the next whole second with roundUp, and totalMilliseconds stays exact" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Ticks aligned to whole intervals" note="In targetDate mode core rounds the first value up; in both modes it reports every tick on the interval grid (anchored to targetDate, or to the start in countStart mode), so 5 seconds read 5, 4, 3, 2, 1, 0 and 0 arrives at the target; a tick more than half an interval late still skips. Here each tick reads the time as it finds it and rounds down, so 5 seconds usually read 5, 3, 2, 1, 0 (sometimes 4, 3, 2, 1, 0, when the first value is already a few milliseconds short), and 0 shows during the last second before completion" /></Table.Td>
+      <Table.Td><Cap title="Callback on every tick" note="onTick receives the milliseconds left on every tick, in the hook and on Stat.Countdown" /></Table.Td>
       <Table.Td ta="center"><No /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
@@ -833,6 +841,12 @@ export const Cap = ({ title, note }) => (
 </Table>
 
 **When to use which.** Reach for core `useCountdown` or `Stat.Countdown` for a text countdown in an app already on Mantine 9.9 or later. Reach for `useClockCountDown` to show the time left on a `Clock` face, to get zero-padded strings for each unit, or when the app is on Mantine 9.0 to 9.8.
+
+#### Rounding
+
+Every tick lands on a whole interval, so a 5 second countdown reads 5, 4, 3, 2, 1 and reaches 0 when it completes. The time left can still fall between whole seconds: the first value of a target that is 3.4 seconds away, a countdown paused mid-second, or an `updateFrequency` under a second. By default `days`, `hours`, `minutes`, `seconds` and the formatted strings round down, as a stopwatch does, so the last second reads 0. With `roundUp` they round up to the next whole second, as a countdown display usually does: it starts at the full duration and shows 0 only on completion. `totalMilliseconds` and `milliseconds` stay exact either way.
+
+<Demo data={demos.useClockCountDownRoundUp} />
 
 #### Countdown to Specific Dates
 

@@ -304,3 +304,33 @@ export function AllFeatures() {
     </Stack>
   );
 }
+
+function RoundingPair() {
+  const roundedDown = useClockCountDown({ seconds: 5, updateFrequency: 250 });
+  const roundedUp = useClockCountDown({ seconds: 5, updateFrequency: 250, roundUp: true });
+
+  return (
+    <Group grow>
+      <CountdownDisplay countdown={roundedDown} title="Default (rounds down)" />
+      <CountdownDisplay countdown={roundedUp} title="roundUp" />
+    </Group>
+  );
+}
+
+export function Rounding() {
+  const [run, setRun] = useState(0);
+
+  return (
+    <Stack gap="md">
+      <Title order={3}>Rounding: 5 seconds, four updates a second</Title>
+      <Text size="sm" c="dimmed">
+        Ticks land on whole intervals. The default rounds the seconds down, so the last second reads
+        0; roundUp shows 5 to 1 and reaches 0 on completion.
+      </Text>
+      <RoundingPair key={run} />
+      <Button onClick={() => setRun((current) => current + 1)} w={200}>
+        Restart both
+      </Button>
+    </Stack>
+  );
+}

@@ -149,6 +149,8 @@ function TimerCountdown() {
 }
 ```
 
+Ticks land on whole intervals of `updateFrequency` (1 second by default), so a 5 second countdown reads 5, 4, 3, 2, 1 and reaches 0 when it completes. When the time left falls between whole seconds, the units round down; pass `roundUp: true` to round them up instead, so the display shows 0 only on completion.
+
 ### Styling and Theming
 
 The library integrates seamlessly with Mantine's theming system:
