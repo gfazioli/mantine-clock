@@ -171,6 +171,7 @@ export function useClockCountDown({
   const wallClockStartRef = useRef<number>(0);
   const completedCallbackRef = useRef(onCountDownCompleted);
   const initialEnabledRef = useRef(enabled); // Store initial enabled state - set once
+  const finishedRef = useRef(false); // The current run has completed
 
   // Update callback ref when it changes
   useEffect(() => {
@@ -193,11 +194,19 @@ export function useClockCountDown({
 
     // Default to 1 hour if no duration specified. A duration needs no clock reading,
     // so `seconds: 5` starts at exactly 5000 ms
-    return h === 0 && m === 0 && s === 0 ? 3_600_000 : h * 3_600_000 + m * 60_000 + s * 1000;
+    // Whole milliseconds: `hours: 1.1` must not leave a fraction that roundUp turns into a second
+    return h === 0 && m === 0 && s === 0
+      ? 3_600_000
+      : Math.round(h * 3_600_000 + m * 60_000 + s * 1000);
   }, [targetTime, hours, minutes, seconds, mounted]);
 
-  // End the current run at zero and tell the consumer
+  // End the current run at zero and tell the consumer, once: the callback may call pause()
+  // before React commits isRunning=false, and must not complete the run again
   const finishRun = useCallback(() => {
+    if (finishedRef.current) {
+      return;
+    }
+    finishedRef.current = true;
     setRemainingTime(0);
     setIsCompleted(true);
     setIsRunning(false);
@@ -206,6 +215,7 @@ export function useClockCountDown({
 
   // Restart a run from the current position (resume, reset)
   const startRun = useCallback(() => {
+    finishedRef.current = false;
     wallClockStartRef.current = Date.now();
     setRunId((id) => id + 1);
     setIsRunning(true);
@@ -220,6 +230,7 @@ export function useClockCountDown({
     const dur = calculateInitialDuration();
     initialDurationRef.current = dur;
     setRemainingTime(dur);
+    finishedRef.current = false;
 
     if (dur <= 0) {
       // A target already in the past completes at once (A8)
@@ -323,6 +334,7 @@ export function useClockCountDown({
   }, [mounted, isCompleted, remainingTime, startRun]);
 
   const reset = useCallback(() => {
+    finishedRef.current = false;
     setIsRunning(false);
     setIsCompleted(false);
     const dur = calculateInitialDuration();
