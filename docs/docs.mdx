@@ -755,7 +755,7 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><No /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Works with any Mantine 9" note="The peer dependencies are @mantine/hooks >=9.0.0 and dayjs — useCountdown and Stat.Countdown need Mantine 9.9 or later, and nothing else" /></Table.Td>
+      <Table.Td><Cap title="Works with any Mantine 9" note="The peer dependencies are @mantine/core and @mantine/hooks >=9.0.0, plus dayjs — useCountdown and Stat.Countdown need Mantine 9.9 or later, and nothing else" /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><No /></Table.Td>
     </Table.Tr>
@@ -800,7 +800,7 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Ticks aligned to whole intervals" note="Core rounds the first value up and reports every tick on the interval grid (anchored to targetDate, or to the start in countStart mode), so 5 seconds read 5, 4, 3, 2, 1, 0 and 0 arrives at the target; a tick more than half an interval late still skips. Here each tick reads the time as it finds it and rounds down, so 5 seconds read 5, 3, 2, 1, 0, and 0 shows during the last second before completion" /></Table.Td>
+      <Table.Td><Cap title="Ticks aligned to whole intervals" note="In targetDate mode core rounds the first value up; in both modes it reports every tick on the interval grid (anchored to targetDate, or to the start in countStart mode), so 5 seconds read 5, 4, 3, 2, 1, 0 and 0 arrives at the target; a tick more than half an interval late still skips. Here each tick reads the time as it finds it and rounds down, so 5 seconds usually read 5, 3, 2, 1, 0 (sometimes 4, 3, 2, 1, 0, when the first value is already a few milliseconds short), and 0 shows during the last second before completion" /></Table.Td>
       <Table.Td ta="center"><No /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
@@ -810,7 +810,7 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Timestamp targets and invalid dates" note="Core's targetDate also takes a timestamp in milliseconds, and an invalid date gives 0, does not run and does not call onComplete — here targetDate is typed as a Date or a string, and an invalid date gives NaN values and a countdown that never completes" /></Table.Td>
+      <Table.Td><Cap title="Timestamp targets and invalid dates" note="Core's targetDate also takes a timestamp in milliseconds, and an invalid date gives 0, does not run and does not call onComplete — here targetDate is typed as a Date or a string, and an invalid date gives NaN for days, hours and totalMilliseconds, and a countdown that keeps running and never completes" /></Table.Td>
       <Table.Td ta="center"><No /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
@@ -820,12 +820,12 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Time left in the server HTML and on the first paint" note="Stat.Countdown renders an estimate on the server, and useCountdown sets the value before the browser paints — here every value is 0 until the component has mounted, and isCompleted reads true for one render right after mount" /></Table.Td>
+      <Table.Td><Cap title="Time left in the server HTML and on the first paint" note="Stat.Countdown renders an estimate on the server; useCountdown renders 0 there in targetDate mode (countStart in countStart mode) and sets the value before the first paint in the browser — here every value is 0 until the component has mounted, and isCompleted reads true for one render right after mount" /></Table.Td>
       <Table.Td ta="center"><No /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Keeps its place inside React Activity" note="Hidden and shown again by React's Activity, core keeps the same end time, stays stopped if it was stopped and calls onComplete once — here a duration countdown starts again from the full duration when it is shown, a paused one runs again, and a finished targetDate countdown calls onCountDownCompleted again" /></Table.Td>
+      <Table.Td><Cap title="Keeps its place inside React Activity" note="Hidden and shown again by React's Activity, core keeps the same end time, stays stopped if it was stopped and calls onComplete once — here a duration countdown starts again from the full duration when it is shown, a paused one starts again from the full duration (running, unless enabled is false), and a finished targetDate countdown calls onCountDownCompleted again" /></Table.Td>
       <Table.Td ta="center"><No /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
