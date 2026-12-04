@@ -438,6 +438,63 @@ describe('useClockCountDown', () => {
     expect(onCompleted).toHaveBeenCalledTimes(1);
   });
 
+  it('completes once when the completion callback pauses the countdown', () => {
+    const onCompleted = jest.fn();
+    const { result } = renderHook(() =>
+      useClockCountDown({ seconds: 2, onCountDownCompleted: () => onCompleted() })
+    );
+    // The callback stops the countdown, as a group of timers would
+    onCompleted.mockImplementation(() => result.current.pause());
+
+    advance(2000);
+    expect(onCompleted).toHaveBeenCalledTimes(1);
+    expect(result.current.isCompleted).toBe(true);
+
+    jest.setSystemTime(Date.now() + 2100);
+    act(() => {
+      result.current.pause();
+    });
+    expect(onCompleted).toHaveBeenCalledTimes(1);
+  });
+
+  it('completes once when a late pause runs the callback, which pauses again', () => {
+    const onCompleted = jest.fn();
+    const { result } = renderHook(() =>
+      useClockCountDown({ seconds: 2, onCountDownCompleted: () => onCompleted() })
+    );
+    onCompleted.mockImplementation(() => result.current.pause());
+
+    jest.setSystemTime(Date.now() + 2100);
+    act(() => {
+      result.current.pause();
+    });
+    expect(onCompleted).toHaveBeenCalledTimes(1);
+    expect(result.current.isCompleted).toBe(true);
+  });
+
+  it('completes again after a reset', () => {
+    const onCompleted = jest.fn();
+    const { result } = renderHook(() =>
+      useClockCountDown({ seconds: 1, onCountDownCompleted: onCompleted })
+    );
+    advance(1000);
+    expect(onCompleted).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      result.current.reset();
+    });
+    advance(1000);
+    expect(onCompleted).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps fractional durations to whole milliseconds', () => {
+    const { result } = renderHook(() => useClockCountDown({ hours: 1.1, roundUp: true }));
+    expect(result.current.totalMilliseconds).toBe(3_960_000);
+    expect([result.current.hours, result.current.minutes, result.current.seconds]).toEqual([
+      1, 6, 0,
+    ]);
+  });
+
   it('ignores pause while not running', () => {
     const { result } = renderHook(() => useClockCountDown({ enabled: false, seconds: 10 }));
     advance(3000);
