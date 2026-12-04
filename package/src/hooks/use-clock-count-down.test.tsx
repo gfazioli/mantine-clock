@@ -429,6 +429,10 @@ describe('useClockCountDown', () => {
       result.current.start();
     });
     expect(result.current.totalMilliseconds).toBe(10000);
+
+    advance(1000);
+    expect(result.current.isRunning).toBe(true);
+    expect(result.current.totalMilliseconds).toBe(9000);
   });
 
   it('re-aligns its grid when reset while running', () => {
