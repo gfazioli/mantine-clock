@@ -1,3 +1,5 @@
+import { Table, Text } from '@mantine/core';
+import { IconCheck, IconX } from '@tabler/icons-react';
 import { InstallScript } from './components/InstallScript/InstallScript';
 import { PropsTable } from './components/PropsTable/PropsTable';
 import * as demos from './demos';
@@ -717,6 +719,120 @@ Key ideas:
 The `useClockCountDown` hook provides real-time countdown functionality with support for target dates, duration-based countdowns, and completion callbacks. Perfect for creating countdown timers, event countdowns, or deadline trackers.
 
 <Demo data={demos.useClockCountDownInteractive} />
+
+#### Comparison with Mantine core useCountdown
+
+Since version 9.9, Mantine ships a [useCountdown](https://mantine.dev/hooks/use-countdown/) hook and a [Stat.Countdown](https://mantine.dev/core/stat/) display. Both count down to a date or from a duration, like `useClockCountDown`; the table compares the countdown only, since core has no clock.
+
+export const Yes = () => <IconCheck size={20} stroke={2.5} color="var(--mantine-color-teal-6)" aria-label="Supported" />;
+
+export const No = () => <IconX size={18} stroke={2} color="var(--mantine-color-red-6)" aria-label="Not available" />;
+
+export const Cap = ({ title, note }) => (
+  <>
+    <Text size="sm" fw={500}>{title}</Text>
+    {note && <Text size="xs" c="dimmed">{note}</Text>}
+  </>
+);
+
+<Table striped withTableBorder withColumnBorders verticalSpacing="sm" my="md">
+  <Table.Thead>
+    <Table.Tr>
+      <Table.Th>Capability</Table.Th>
+      <Table.Th ta="center" w={140}>useClockCountDown</Table.Th>
+      <Table.Th ta="center" w={170}>Core useCountdown / Stat.Countdown</Table.Th>
+    </Table.Tr>
+  </Table.Thead>
+  <Table.Tbody>
+    <Table.Tr>
+      <Table.Td><Cap title="Countdown on an analog clock face" note="Pass the formatted hours, minutes and seconds to Clock as value, with running set to false, and the hands show the time left (see the reverse countdown demo below) — core shows the countdown as text" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+      <Table.Td ta="center"><No /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Zero-padded strings for each unit" note="padDays, padHours, padMinutes and padSeconds (all false by default) fill formattedDays, formattedHours, formattedMinutes and formattedSeconds — core's hook returns numbers, padding comes only with the format of Stat.Countdown" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+      <Table.Td ta="center"><No /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Works with any Mantine 9" note="The peer dependency is @mantine/hooks >=9.0.0 — useCountdown and Stat.Countdown need Mantine 9.9 or later" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+      <Table.Td ta="center"><No /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Countdown to a target date" note="targetDate takes a Date or a date string in both, and the countdown starts by itself" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Countdown from a duration" note="hours, minutes and seconds here (one hour when none is set); countStart in milliseconds in core (0 by default)" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Start, pause, resume, reset and auto start" note="start, pause, resume, reset and isRunning here, running by default (enabled: true); start, stop, reset and running in core, where autoStart is true for targetDate and false for countStart. reset starts again here when the countdown was enabled at mount, and stops in core" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Days, hours, minutes, seconds and milliseconds" note="days to milliseconds plus totalMilliseconds here; formatted.days to formatted.milliseconds plus count in core. Hours stop at 23 in both, the rest goes to days" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="No drift in background tabs" note="Both work out the time left from the system clock on every tick, so a throttled tab shows the right value at its next tick" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Update interval and sub-second updates" note="updateFrequency here (1000 ms by default, 16 ms at least); interval in core (1000 ms by default, 1 ms at least). Stat.Countdown switches to 34 ms by itself when its format shows fractions of a second" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Completion callback" note="onCountDownCompleted and an isCompleted flag here; onComplete in the hook and onFinish on Stat.Countdown in core. Both call it at once for a target already in the past" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Callback on every tick" note="onTick receives the milliseconds left on every tick, in the hook and on Stat.Countdown" /></Table.Td>
+      <Table.Td ta="center"><No /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Ticks aligned to whole intervals" note="Core schedules every tick on the interval grid (aligned to targetDate), so 5 seconds read 5, 4, 3, 2, 1, 0 even when a tick runs late, and 0 arrives exactly at the target. Here each tick reads the time as it finds it, so a late tick can skip a second" /></Table.Td>
+      <Table.Td ta="center"><No /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Format string and a ready-made display" note="Stat.Countdown takes a dayjs-style format (D, H, m, s, S, literals in square brackets, HH:mm:ss by default); units missing from the format roll into the first one, so mm:ss shows 62 minutes as 62:00. It adds label, icon, prefix and suffix" /></Table.Td>
+      <Table.Td ta="center"><No /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Timestamp targets and invalid dates" note="Core's targetDate also takes a timestamp in milliseconds, and an invalid date gives 0, does not run and does not call onComplete" /></Table.Td>
+      <Table.Td ta="center"><No /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Run again with start after it finishes" note="In countStart mode, start after 0 runs again from countStart — here a finished countdown runs again with reset" /></Table.Td>
+      <Table.Td ta="center"><No /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Time left in the server HTML and on the first paint" note="Stat.Countdown renders an estimate on the server, and useCountdown sets the value before the browser paints — here every value is 0 until the component has mounted" /></Table.Td>
+      <Table.Td ta="center"><No /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+    </Table.Tr>
+    <Table.Tr>
+      <Table.Td><Cap title="Keeps its place inside React Activity" note="Hidden and shown again by React's Activity, core keeps the same end time, stays stopped if it was stopped and calls onComplete once — here the countdown starts again from the beginning when it is shown" /></Table.Td>
+      <Table.Td ta="center"><No /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
+    </Table.Tr>
+  </Table.Tbody>
+</Table>
+
+**When to use which.** Reach for core `useCountdown` or `Stat.Countdown` for a text countdown in an app already on Mantine 9.9 or later. Reach for `useClockCountDown` to show the time left on a `Clock` face, to get zero-padded strings for each unit, or when the app is on Mantine 9.0 to 9.8.
 
 #### Countdown to Specific Dates
 
