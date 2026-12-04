@@ -83,31 +83,18 @@ export interface ClockCountDownData {
   reset: () => void;
 }
 
-function positiveModulo(value: number, divisor: number) {
-  return ((value % divisor) + divisor) % divisor;
-}
-
 /**
- * Time left at the interval grid line nearest to `now`. The grid is anchored to the end in
+ * The interval grid line nearest to `now`, as a timestamp. The grid is anchored to the end in
  * target mode and to the start of the run in duration mode, so a tick that fires a few
- * milliseconds late still reports a whole number of intervals.
+ * milliseconds late still reports a whole number of intervals. Before the end, a late tick
+ * never rounds onto it: completion waits for the end itself.
  */
-function getGridRemaining(now: number, end: number, origin: number, interval: number) {
+function nearestGridLine(now: number, end: number, origin: number, interval: number) {
   if (now >= end) {
-    return 0;
+    return end;
   }
-  let gridNow = origin + Math.round((now - origin) / interval) * interval;
-  // A late tick just before the end must not round onto it: completion waits for the end
-  if (gridNow >= end) {
-    gridNow -= interval;
-  }
-  return Math.max(0, end - gridNow);
-}
-
-/** Milliseconds until the next grid line after `now`, never past the end. */
-function getNextTickDelay(now: number, end: number, origin: number, interval: number) {
-  const toNextGridLine = positiveModulo(origin - now - 1, interval) + 1;
-  return Math.max(0, Math.min(end - now, toNextGridLine));
+  const line = origin + Math.round((now - origin) / interval) * interval;
+  return line >= end ? line - interval : line;
 }
 
 /**
@@ -181,7 +168,6 @@ export function useClockCountDown({
 
   // Refs
   const initialDurationRef = useRef(0);
-  const targetTimeRef = useRef<number | null>(null);
   const wallClockStartRef = useRef<number>(0);
   const completedCallbackRef = useRef(onCountDownCompleted);
   const initialEnabledRef = useRef(enabled); // Store initial enabled state - set once
@@ -197,7 +183,6 @@ export function useClockCountDown({
       return 0;
     }
 
-    targetTimeRef.current = targetTime;
     if (targetTime !== null) {
       return Math.max(0, targetTime - Date.now());
     }
@@ -248,8 +233,8 @@ export function useClockCountDown({
   // End of the current run: the target in target mode, the (re)start time plus the
   // time left in duration mode. Read from the system clock, so a throttled tab does not drift
   const getRunEnd = useCallback(
-    () => targetTimeRef.current ?? wallClockStartRef.current + initialDurationRef.current,
-    []
+    () => targetTime ?? wallClockStartRef.current + initialDurationRef.current,
+    [targetTime]
   );
 
   // Timer logic: one setTimeout per tick, on a grid of whole intervals
@@ -262,7 +247,7 @@ export function useClockCountDown({
     const end = getRunEnd();
     // Target mode counts whole intervals before the target; duration mode whole
     // intervals from the (re)start
-    const origin = targetTimeRef.current !== null ? end : wallClockStartRef.current;
+    const origin = targetTime !== null ? end : wallClockStartRef.current;
 
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
@@ -273,7 +258,8 @@ export function useClockCountDown({
 
     function tick() {
       const now = Date.now();
-      const remaining = getGridRemaining(now, end, origin, interval);
+      const line = nearestGridLine(now, end, origin, interval);
+      const remaining = Math.max(0, end - line);
       setRemainingTime(remaining);
 
       if (remaining <= 0) {
@@ -284,14 +270,18 @@ export function useClockCountDown({
       }
 
       // The grid line after the one just reported, clamped to the end
-      schedule(Math.max(1, Math.min(end, end - remaining + interval) - now));
+      schedule(Math.max(1, Math.min(end, line + interval) - now));
     }
 
-    schedule(getNextTickDelay(Date.now(), end, origin, interval));
+    // The first tick goes to the first grid line after now
+    const now = Date.now();
+    const firstLine = origin + (Math.floor((now - origin) / interval) + 1) * interval;
+    schedule(Math.max(0, Math.min(end, firstLine) - now));
 
     return () => clearTimeout(timeoutId);
-    // calculateInitialDuration and enabled: the initialisation effect may restart a
-    // running countdown with new options, and the grid must follow
+    // calculateInitialDuration and enabled: the initialisation effect restarts a running
+    // countdown with new options without bumping runId (a bump there would re-render forever
+    // with a target created during render, as in new Date(Date.now() + 60_000))
   }, [
     mounted,
     isRunning,
@@ -301,6 +291,7 @@ export function useClockCountDown({
     calculateInitialDuration,
     enabled,
     getRunEnd,
+    targetTime,
   ]);
 
   // Control functions
@@ -311,11 +302,11 @@ export function useClockCountDown({
     setIsRunning(false);
     // Show the exact time left, and keep it so a duration countdown resumes from it
     const remaining = Math.max(0, getRunEnd() - Date.now());
-    if (targetTimeRef.current === null) {
+    if (targetTime === null) {
       initialDurationRef.current = remaining;
     }
     setRemainingTime(remaining);
-  }, [isRunning, getRunEnd]);
+  }, [isRunning, getRunEnd, targetTime]);
 
   const resume = useCallback(() => {
     if (!mounted || isCompleted || remainingTime <= 0) {
@@ -374,7 +365,7 @@ export function useClockCountDown({
   const remainingHours = Math.floor(dur.asHours()) % 24;
   const remainingMinutes = dur.minutes();
   const remainingSecondsCount = dur.seconds();
-  const remainingMilliseconds = dayjs.duration(remainingTime).milliseconds();
+  const remainingMilliseconds = Math.floor(remainingTime % 1000);
 
   const formattedDays = padDays
     ? remainingDays.toString().padStart(2, '0')
