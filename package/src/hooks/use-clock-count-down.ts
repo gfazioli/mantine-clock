@@ -196,6 +196,14 @@ export function useClockCountDown({
     return h === 0 && m === 0 && s === 0 ? 3_600_000 : h * 3_600_000 + m * 60_000 + s * 1000;
   }, [targetTime, hours, minutes, seconds, mounted]);
 
+  // End the current run at zero and tell the consumer
+  const finishRun = useCallback(() => {
+    setRemainingTime(0);
+    setIsCompleted(true);
+    setIsRunning(false);
+    completedCallbackRef.current?.();
+  }, []);
+
   // Restart a run from the current position (resume, reset)
   const startRun = useCallback(() => {
     wallClockStartRef.current = Date.now();
@@ -214,12 +222,8 @@ export function useClockCountDown({
     setRemainingTime(dur);
 
     if (dur <= 0) {
-      setIsCompleted(true);
-      setIsRunning(false);
-      // Fire callback immediately if target is already in the past (A8)
-      if (completedCallbackRef.current) {
-        completedCallbackRef.current();
-      }
+      // A target already in the past completes at once (A8)
+      finishRun();
     } else if (enabled) {
       setIsCompleted(false);
       wallClockStartRef.current = Date.now();
@@ -228,7 +232,7 @@ export function useClockCountDown({
       setIsCompleted(false);
       setIsRunning(false);
     }
-  }, [mounted, calculateInitialDuration, enabled]);
+  }, [mounted, calculateInitialDuration, enabled, finishRun]);
 
   // End of the current run: the target in target mode, the (re)start time plus the
   // time left in duration mode. Read from the system clock, so a throttled tab does not drift
@@ -260,14 +264,11 @@ export function useClockCountDown({
       const now = Date.now();
       const line = nearestGridLine(now, end, origin, interval);
       const remaining = Math.max(0, end - line);
-      setRemainingTime(remaining);
-
       if (remaining <= 0) {
-        setIsCompleted(true);
-        setIsRunning(false);
-        completedCallbackRef.current?.();
+        finishRun();
         return;
       }
+      setRemainingTime(remaining);
 
       // The grid line after the one just reported, clamped to the end
       schedule(Math.max(1, Math.min(end, line + interval) - now));
@@ -292,6 +293,7 @@ export function useClockCountDown({
     enabled,
     getRunEnd,
     targetTime,
+    finishRun,
   ]);
 
   // Control functions
@@ -299,14 +301,19 @@ export function useClockCountDown({
     if (!isRunning) {
       return;
     }
-    setIsRunning(false);
     // Show the exact time left, and keep it so a duration countdown resumes from it
     const remaining = Math.max(0, getRunEnd() - Date.now());
+    if (remaining <= 0) {
+      // The end has passed and its tick has not run yet (a throttled tab): complete now
+      finishRun();
+      return;
+    }
+    setIsRunning(false);
     if (targetTime === null) {
       initialDurationRef.current = remaining;
     }
     setRemainingTime(remaining);
-  }, [isRunning, getRunEnd, targetTime]);
+  }, [isRunning, getRunEnd, targetTime, finishRun]);
 
   const resume = useCallback(() => {
     if (!mounted || isCompleted || remainingTime <= 0) {
