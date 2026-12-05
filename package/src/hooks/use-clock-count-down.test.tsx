@@ -1132,4 +1132,60 @@ describe('useClockCountDown', () => {
     });
     expect(values).toEqual([3_600_000, 3_600_000, 3_600_000, 3_600_000]);
   });
+
+  // --- onTick (#55) ---
+
+  it('calls onTick on every tick with the time left, and with 0 before completing', () => {
+    const calls: Array<number | 'completed'> = [];
+    renderHook(() =>
+      useClockCountDown({
+        seconds: 3,
+        onTick: (totalMilliseconds) => calls.push(totalMilliseconds),
+        onCountDownCompleted: () => calls.push('completed'),
+      })
+    );
+    expect(calls).toEqual([]);
+
+    advanceInSteps(1000, 3000);
+    expect(calls).toEqual([2000, 1000, 0, 'completed']);
+  });
+
+  it('passes onTick the value it returns as totalMilliseconds', () => {
+    const ticks: number[] = [];
+    const { shown } = record(
+      { seconds: 3, updateFrequency: 250, onTick: (ms) => ticks.push(ms) },
+      (countdown) => countdown.totalMilliseconds
+    );
+    advanceInSteps(250, 2750);
+    expect(ticks).toEqual(shown.slice(1));
+  });
+
+  it('does not call onTick while paused', () => {
+    const onTick = jest.fn();
+    const { result } = renderHook(() => useClockCountDown({ seconds: 5, onTick }));
+
+    advance(1000);
+    act(() => result.current.pause());
+    advance(3000);
+    expect(onTick).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives the same ticks with a new onTick on every render, without restarting the timer', () => {
+    const measure = (stable: boolean) => {
+      jest.setSystemTime(new Date('2024-06-15T12:00:00.000Z'));
+      const ticks: number[] = [];
+      const handler = (ms: number) => ticks.push(ms);
+      const timeoutSpy = jest.spyOn(global, 'setTimeout');
+      const { unmount } = renderHook(() =>
+        useClockCountDown({ seconds: 3, onTick: stable ? handler : (ms) => handler(ms) })
+      );
+      advanceInSteps(1000, 3000);
+      const timeouts = timeoutSpy.mock.calls.length;
+      unmount();
+      timeoutSpy.mockRestore();
+      return { ticks, timeouts };
+    };
+
+    expect(measure(false)).toEqual(measure(true));
+  });
 });

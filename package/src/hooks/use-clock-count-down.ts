@@ -44,6 +44,12 @@ export interface UseClockCountDownOptions {
   /** Callback function called when countdown reaches zero. */
   onCountDownCompleted?: () => void;
   /**
+   * Called on every tick with the time left in milliseconds, the value returned as
+   * `totalMilliseconds`. The tick that reaches zero calls it with `0` before
+   * `onCountDownCompleted`. Not called on mount, while paused or after completion.
+   */
+  onTick?: (totalMilliseconds: number) => void;
+  /**
    * Round `days`, `hours`, `minutes`, `seconds` and the `formatted*` strings up to the next
    * whole second, so the display starts at the full duration and shows zero only on completion.
    * `totalMilliseconds` and `milliseconds` stay exact. Rounds down when `false`.
@@ -165,6 +171,7 @@ export function useClockCountDown({
   minutes = 0,
   seconds = 0,
   onCountDownCompleted,
+  onTick,
   roundUp = false,
 }: UseClockCountDownOptions): ClockCountDownData {
   // Clamp updateFrequency to minimum 16ms, fallback to 1000ms for non-finite values
@@ -195,8 +202,9 @@ export function useClockCountDown({
   const originRef = useRef(0);
   const runKeyRef = useRef<string | null>(null); // The key of the current run
   const enabledRef = useRef(enabled); // The enabled value last applied
-  const latestRef = useRef({ targetTime, durationMs, enabled, onCountDownCompleted });
-  latestRef.current = { targetTime, durationMs, enabled, onCountDownCompleted };
+  // The latest options and callbacks: a new function on every render never restarts the timer
+  const latestRef = useRef({ targetTime, durationMs, enabled, onCountDownCompleted, onTick });
+  latestRef.current = { targetTime, durationMs, enabled, onCountDownCompleted, onTick };
 
   // The functions below read and write the run through refs and state setters, so the version
   // created by any render behaves the same
@@ -305,14 +313,17 @@ export function useClockCountDown({
       }
       const now = Date.now();
       const line = nearestGridLine(now, end, origin, interval);
-      if (line >= end) {
+      const remaining = end - line;
+      if (remaining > 0) {
+        show(remaining);
+        // The grid line after the one just reported, clamped to the end
+        timeoutId = setTimeout(tick, Math.max(1, Math.min(end, line + interval) - now));
+      }
+      latestRef.current.onTick?.(remaining);
+      if (remaining <= 0) {
         // The tick that completes stops the timer
         finish();
-        return;
       }
-      show(end - line);
-      // The grid line after the one just reported, clamped to the end
-      timeoutId = setTimeout(tick, Math.max(1, Math.min(end, line + interval) - now));
     }
 
     // A run shown again by React Activity has missed its ticks: report where it is at once.
