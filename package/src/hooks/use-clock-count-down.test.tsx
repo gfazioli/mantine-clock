@@ -1,5 +1,13 @@
 import { act, render, renderHook } from '@testing-library/react';
-import React, { Activity, startTransition, Suspense, use, useEffect, useState } from 'react';
+import React, {
+  Activity,
+  startTransition,
+  Suspense,
+  use,
+  useEffect,
+  useLayoutEffect,
+  useState,
+} from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
 // The Node build: the browser one needs MessageChannel, which jsdom lacks
 import { renderToString } from 'react-dom/server.node';
@@ -1306,6 +1314,34 @@ describe('useClockCountDown', () => {
   });
 
   // --- start() runs a finished duration countdown again (#59) ---
+
+  it('runs again on start from a child layout effect in the commit that sets restartOnStart', () => {
+    // A child's layout effect runs before its parent's: start() there must already read the
+    // options of the render being committed
+    function Starter({ restart, start }: { restart: boolean; start: () => void }) {
+      useLayoutEffect(() => {
+        if (restart) {
+          start();
+        }
+      }, [restart, start]);
+      return null;
+    }
+
+    let countdown: Countdown | undefined;
+    function Probe({ restart }: { restart: boolean }) {
+      countdown = useClockCountDown({ seconds: 1, restartOnStart: restart });
+      return <Starter restart={restart} start={countdown.start} />;
+    }
+
+    const { rerender } = render(<Probe restart={false} />);
+    advance(1000);
+    expect(countdown?.isCompleted).toBe(true);
+
+    rerender(<Probe restart />);
+    expect(countdown?.isCompleted).toBe(false);
+    expect(countdown?.isRunning).toBe(true);
+    expect(countdown?.totalMilliseconds).toBe(1000);
+  });
 
   it('runs a finished duration countdown again on start with restartOnStart', () => {
     const onCompleted = jest.fn();

@@ -1,7 +1,7 @@
 import { useIsomorphicEffect } from '@mantine/hooks';
 import dayjs from 'dayjs';
 import duration from 'dayjs/plugin/duration';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useInsertionEffect, useRef, useState } from 'react';
 import { formatCountDown } from './format-count-down';
 
 dayjs.extend(duration);
@@ -242,9 +242,11 @@ export function useClockCountDown({
   };
   const latestRef = useRef(latest);
   // Updated on commit, not during render: a render that never commits (a transition that
-  // suspends) must not hand its callbacks to the running timer. Declared before the effects
-  // below, which read it in the same commit
-  useIsomorphicEffect(() => {
+  // suspends) must not hand its callbacks to the running timer. An insertion effect, since React
+  // runs every insertion effect of a commit before any layout effect, descendants' included, so
+  // a control called from any layout effect reads the options being committed. It does not run
+  // on the server, where the initial value of the ref serves the first render
+  useInsertionEffect(() => {
     latestRef.current = latest;
   });
 
