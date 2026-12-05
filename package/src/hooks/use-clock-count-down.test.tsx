@@ -1,5 +1,8 @@
 import { act, render, renderHook } from '@testing-library/react';
-import React, { Activity } from 'react';
+import React, { Activity, useEffect } from 'react';
+import { hydrateRoot, type Root } from 'react-dom/client';
+// The Node build: the browser one needs MessageChannel, which jsdom lacks
+import { renderToString } from 'react-dom/server.node';
 import { useClockCountDown, type UseClockCountDownOptions } from './use-clock-count-down';
 
 type Countdown = ReturnType<typeof useClockCountDown>;
@@ -860,5 +863,73 @@ describe('useClockCountDown', () => {
     view.setMode('visible');
     expect(view.result.current.isCompleted).toBe(true);
     expect(onCompleted).toHaveBeenCalledTimes(1);
+  });
+
+  // --- First paint (#60) ---
+
+  it.each([true, false])(
+    'never reports isCompleted before the run has ended (enabled: %s)',
+    (enabled) => {
+      const renders: Array<[number, boolean]> = [];
+      const completedEffect: boolean[] = [];
+      renderHook(() => {
+        const countdown = useClockCountDown({ seconds: 30, enabled });
+        renders.push([countdown.totalMilliseconds, countdown.isCompleted]);
+        // A consumer effect keyed on isCompleted, as a "time's up" sound would be
+        useEffect(() => {
+          completedEffect.push(countdown.isCompleted);
+        }, [countdown.isCompleted]);
+        return countdown;
+      });
+
+      expect(renders[0]).toEqual([30_000, false]);
+      expect(renders.every(([, completed]) => !completed)).toBe(true);
+      expect(completedEffect).toEqual([false]);
+    }
+  );
+
+  it('renders a duration on the server and hydrates it without a mismatch', () => {
+    function Probe() {
+      const countdown = useClockCountDown({ seconds: 30 });
+      return <span>{`${countdown.totalMilliseconds} ${countdown.isCompleted}`}</span>;
+    }
+
+    const html = renderToString(<Probe />);
+    expect(html).toBe('<span>30000 false</span>');
+
+    const container = document.createElement('div');
+    container.innerHTML = html;
+    document.body.appendChild(container);
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const onRecoverableError = jest.fn();
+    let root: Root | undefined;
+
+    act(() => {
+      root = hydrateRoot(container, <Probe />, { onRecoverableError });
+    });
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(consoleError).not.toHaveBeenCalled();
+    expect(container.textContent).toBe('30000 false');
+
+    act(() => root?.unmount());
+    container.remove();
+    consoleError.mockRestore();
+  });
+
+  it('renders zero for a target on the server, then the time left once mounted', () => {
+    const targetDate = new Date(Date.now() + 30_000);
+    function Probe() {
+      const countdown = useClockCountDown({ targetDate });
+      return <span>{`${countdown.totalMilliseconds} ${countdown.isCompleted}`}</span>;
+    }
+    expect(renderToString(<Probe />)).toBe('<span>0 false</span>');
+
+    const renders: number[] = [];
+    renderHook(() => {
+      const countdown = useClockCountDown({ targetDate });
+      renders.push(countdown.totalMilliseconds);
+      return countdown;
+    });
+    expect(renders.slice(0, 2)).toEqual([0, 30_000]);
   });
 });
