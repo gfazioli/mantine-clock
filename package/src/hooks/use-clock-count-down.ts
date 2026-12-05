@@ -2,6 +2,7 @@ import { useIsomorphicEffect } from '@mantine/hooks';
 import dayjs from 'dayjs';
 import duration from 'dayjs/plugin/duration';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { formatCountDown } from './format-count-down';
 
 dayjs.extend(duration);
 
@@ -61,6 +62,14 @@ export interface UseClockCountDownOptions {
    * nothing once finished, and a target already past stays finished.
    */
   restartOnStart?: boolean;
+  /**
+   * Format of `formatted`, with dayjs-style tokens: `D`, `H`, `m` and `s` for days, hours,
+   * minutes and seconds, `S`, `SS` and `SSS` for tenths, hundredths and milliseconds, and text in
+   * square brackets kept as written. The number of letters sets the zero padding, and a unit
+   * missing from the format rolls into the next smaller one shown, so `mm:ss` shows 62 minutes
+   * as `62:00`. Defaults to `'HH:mm:ss'`.
+   */
+  format?: string;
 }
 
 /**
@@ -91,6 +100,11 @@ export interface ClockCountDownData {
   formattedMinutes: string;
   /** The formatted seconds string (with padding if enabled). */
   formattedSeconds: string;
+  /**
+   * The time left in `format`, rounded as the other fields are (down, or up with `roundUp`);
+   * exact when the format shows fractions of a second.
+   */
+  formatted: string;
   /** Pause/stop the countdown */
   pause: () => void;
   /** Resume the countdown from current position */
@@ -183,6 +197,7 @@ export function useClockCountDown({
   onTick,
   roundUp = false,
   restartOnStart = false,
+  format = 'HH:mm:ss',
 }: UseClockCountDownOptions): ClockCountDownData {
   // Clamp updateFrequency to minimum 16ms, fallback to 1000ms for non-finite values
   const interval = Number.isFinite(updateFrequency) ? Math.max(16, updateFrequency) : 1000;
@@ -440,6 +455,7 @@ export function useClockCountDown({
     formattedHours,
     formattedMinutes,
     formattedSeconds,
+    formatted: formatCountDown(remainingTime, format, roundUp),
     pause,
     resume,
     start,

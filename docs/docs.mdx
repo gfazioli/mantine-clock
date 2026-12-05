@@ -177,6 +177,14 @@ export const hooksData = {
         required: false,
         defaultValue: { value: 'false' },
       },
+      format: {
+        name: 'format',
+        type: { name: 'string' },
+        description:
+          'Format of formatted, with dayjs-style tokens: D, H, m and s for days, hours, minutes and seconds, S, SS and SSS for tenths, hundredths and milliseconds, and text in square brackets kept as written. The number of letters sets the zero padding, and a unit missing from the format rolls into the next smaller one shown, so mm:ss shows 62 minutes as 62:00',
+        required: false,
+        defaultValue: { value: "'HH:mm:ss'" },
+      },
       restartOnStart: {
         name: 'restartOnStart',
         type: { name: 'boolean' },
@@ -400,6 +408,14 @@ export const hooksData = {
         name: 'formattedSeconds',
         type: { name: 'string' },
         description: 'Formatted seconds with padding',
+        required: true,
+        defaultValue: null,
+      },
+      formatted: {
+        name: 'formatted',
+        type: { name: 'string' },
+        description:
+          'The time left in format (HH:mm:ss by default), rounded as the other fields are: down, or up with roundUp. Exact when the format shows fractions of a second',
         required: true,
         defaultValue: null,
       },
@@ -865,6 +881,15 @@ export const Cap = ({ title, note }) => (
 Every tick lands on a whole interval, so a 5 second countdown reads 5, 4, 3, 2, 1 and reaches 0 when it completes. The time left can still fall between whole seconds: the first value of a target that is 3.4 seconds away, a countdown paused mid-second, or an `updateFrequency` under a second. By default `days`, `hours`, `minutes`, `seconds` and the formatted strings round down, as a stopwatch does, so the last second reads 0. With `roundUp` they round up to the next whole second, as a countdown display usually does: it starts at the full duration and shows 0 only on completion. `totalMilliseconds` and `milliseconds` stay exact either way.
 
 <Demo data={demos.useClockCountDownRoundUp} />
+
+#### Format string
+
+`formatted` holds the time left in `format`, `HH:mm:ss` by default, with dayjs-style tokens: `D`, `H`, `m` and `s` for days, hours, minutes and seconds, `S`, `SS` and `SSS` for tenths, hundredths and milliseconds, and text in square brackets kept as written. The number of letters sets the zero padding. A unit missing from the format rolls into the next smaller one shown, so `mm:ss` shows 62 minutes as `62:00` and `D[d] HH:mm:ss` shows 26 hours as `1d 02:00:00`, where `hours` alone stops at 23. Whole units round like the other fields, down or up with `roundUp`; a format with fractions shows the exact time, so pair it with an `updateFrequency` under a second.
+
+```tsx
+const { formatted } = useClockCountDown({ minutes: 90, format: 'mm:ss' }); // "90:00"
+const lap = useClockCountDown({ seconds: 10, format: 'ss.SS', updateFrequency: 50 }); // "10.00"
+```
 
 #### Callback on every tick
 
