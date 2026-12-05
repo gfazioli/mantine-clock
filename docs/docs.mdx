@@ -161,6 +161,14 @@ export const hooksData = {
         required: false,
         defaultValue: null,
       },
+      onTick: {
+        name: 'onTick',
+        type: { name: '(totalMilliseconds: number) => void' },
+        description:
+          'Called on every tick with the time left in milliseconds, the value returned as totalMilliseconds. The tick that reaches zero calls it with 0 before onCountDownCompleted. Not called on mount, while paused or after completion. A new function on every render does not restart the timer',
+        required: false,
+        defaultValue: null,
+      },
       roundUp: {
         name: 'roundUp',
         type: { name: 'boolean' },
@@ -810,8 +818,8 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Callback on every tick" note="onTick receives the milliseconds left on every tick, in the hook and on Stat.Countdown" /></Table.Td>
-      <Table.Td ta="center"><No /></Table.Td>
+      <Table.Td><Cap title="Callback on every tick" note="onTick receives the milliseconds left on every tick, with 0 before the completion callback, in both hooks and on Stat.Countdown; a new function on every render does not restart the timer" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
@@ -849,6 +857,12 @@ export const Cap = ({ title, note }) => (
 Every tick lands on a whole interval, so a 5 second countdown reads 5, 4, 3, 2, 1 and reaches 0 when it completes. The time left can still fall between whole seconds: the first value of a target that is 3.4 seconds away, a countdown paused mid-second, or an `updateFrequency` under a second. By default `days`, `hours`, `minutes`, `seconds` and the formatted strings round down, as a stopwatch does, so the last second reads 0. With `roundUp` they round up to the next whole second, as a countdown display usually does: it starts at the full duration and shows 0 only on completion. `totalMilliseconds` and `milliseconds` stay exact either way.
 
 <Demo data={demos.useClockCountDownRoundUp} />
+
+#### Callback on every tick
+
+`onTick` receives the time left in milliseconds on every tick, the same value the hook returns as `totalMilliseconds`, and `0` on the tick that completes, before `onCountDownCompleted`. Ticks land on whole intervals, so a milestone check such as `totalMilliseconds % 10_000 === 0` meets every tenth second exactly. This demo announces each one in an `aria-live` region, which screen readers read once, where the ticking value itself would be read on every change.
+
+<Demo data={demos.useClockCountDownOnTick} />
 
 #### Countdown to Specific Dates
 

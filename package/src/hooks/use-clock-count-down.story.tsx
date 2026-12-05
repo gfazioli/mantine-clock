@@ -333,3 +333,27 @@ export function Rounding() {
     </Stack>
   );
 }
+
+export function TickAnnouncements() {
+  const [announcements, setAnnouncements] = useState<string[]>([]);
+  const countdown = useClockCountDown({
+    seconds: 30,
+    enabled: false,
+    onTick: (totalMilliseconds) => {
+      if (totalMilliseconds > 0 && totalMilliseconds % 10_000 === 0) {
+        setAnnouncements((current) => [...current, `${totalMilliseconds / 1000} seconds left`]);
+      }
+    },
+    onCountDownCompleted: () => setAnnouncements((current) => [...current, "Time's up"]),
+  });
+
+  return (
+    <Stack gap="md">
+      <Title order={3}>onTick: a milestone every ten seconds</Title>
+      <CountdownDisplay countdown={countdown} title="30 seconds" />
+      <Text size="sm" aria-live="polite">
+        {announcements.join(' · ') || 'No announcement yet'}
+      </Text>
+    </Stack>
+  );
+}
