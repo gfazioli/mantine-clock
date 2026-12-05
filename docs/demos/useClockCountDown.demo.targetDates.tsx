@@ -1,119 +1,25 @@
 import { useClockCountDown } from '@gfazioli/mantine-clock';
 import { Button, Group, Paper, Stack, Text, Title } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
+import { useState } from 'react';
 
 const code = `
 import { useClockCountDown } from '@gfazioli/mantine-clock';
+import { Button, Group, Paper, Stack, Text, Title } from '@mantine/core';
+import { useState } from 'react';
 
-function Demo() {
-  // Countdown to New Year 2027
-  const newYear = useClockCountDown({
-    enabled: false,
-    targetDate: '2027-01-01T00:00:00Z',
-    timezone: 'UTC',
-    padHours: true,
-    padMinutes: true,
-    padSeconds: true,
-  });
+const DAY = 24 * 60 * 60 * 1000;
 
-  // Halloween countdown (October 31, 2026)
-  const halloween = useClockCountDown({
-    enabled: false,
-    targetDate: '2026-10-31T00:00:00Z',
-    timezone: 'Europe/Rome',
-    padHours: true,
-    padMinutes: true,
-    padSeconds: true,
-  });
-
-  const CountdownCard = ({ 
-    countdown, 
-    title, 
-    emoji 
-  }: { 
-    countdown: any; 
-    title: string; 
-    emoji: string;
-  }) => (
-    <Paper p="md" withBorder style={{ textAlign: 'center' }}>
-      <Title order={5} mb="xs">{emoji} {title}</Title>
-      {countdown.isCompleted ? (
-        <Text fw={700} size="lg" c="green">
-          🎉 Event has arrived! 🎉
-        </Text>
-      ) : (
-        <>
-          <Text fw={700} size="lg" mb="xs">
-            {countdown.days}d {countdown.formattedHours}:{countdown.formattedMinutes}:{countdown.formattedSeconds}
-          </Text>
-          <Text size="sm" c="dimmed">
-            {countdown.days} days remaining
-          </Text>
-        </>
-      )}
-    </Paper>
-  );
-
-  const allStopped = !newYear.isRunning && !halloween.isRunning;
-  const allCompleted = newYear.isCompleted && halloween.isCompleted;
-
+function CountdownCard({
+  countdown,
+  title,
+  emoji,
+}: {
+  countdown: ReturnType<typeof useClockCountDown>;
+  title: string;
+  emoji: string;
+}) {
   return (
-    <Stack gap="md">
-      <Button 
-        onClick={() => {
-          if (allStopped) {
-            newYear.resume();
-            halloween.resume();
-          } else {
-            newYear.pause();
-            halloween.pause();
-          }
-        }}
-        variant={allStopped ? 'outline' : 'filled'}
-        disabled={allCompleted}
-      >
-        {allStopped ? 'Start Countdowns' : 'Stop Countdowns'}
-      </Button>
-      
-      <Group gap="md" grow>
-        <CountdownCard countdown={newYear} title="New Year 2027" emoji="🎊" />
-        <CountdownCard countdown={halloween} title="Halloween 2026" emoji="🎃" />
-      </Group>
-    </Stack>
-  );
-}
-`;
-
-function Demo() {
-  // Countdown to New Year 2027
-  const newYear = useClockCountDown({
-    enabled: false,
-    targetDate: '2027-01-01T00:00:00Z',
-    timezone: 'UTC',
-    padHours: true,
-    padMinutes: true,
-    padSeconds: true,
-  });
-
-  // Halloween countdown (October 31, 2026)
-  const halloween = useClockCountDown({
-    enabled: false,
-    targetDate: '2026-10-31T00:00:00Z',
-    timezone: 'Europe/Rome',
-    padHours: true,
-    padMinutes: true,
-    padSeconds: true,
-  });
-
-  const CountdownCard = ({
-    countdown,
-    title,
-    emoji,
-  }: {
-    countdown: any;
-    title: string;
-    emoji: string;
-  }) => (
     <Paper p="md" withBorder style={{ textAlign: 'center' }}>
       <Title order={5} mb="xs">
         {emoji} {title}
@@ -125,8 +31,7 @@ function Demo() {
       ) : (
         <>
           <Text fw={700} size="lg" mb="xs">
-            {countdown.days}d {countdown.formattedHours}:{countdown.formattedMinutes}:
-            {countdown.formattedSeconds}
+            {countdown.formatted}
           </Text>
           <Text size="sm" c="dimmed">
             {countdown.days} days remaining
@@ -135,31 +40,120 @@ function Demo() {
       )}
     </Paper>
   );
+}
 
-  const allStopped = !newYear.isRunning && !halloween.isRunning;
-  const allCompleted = newYear.isCompleted && halloween.isCompleted;
+function Demo() {
+  // Targets computed once, relative to now, so the demo never counts to a date already past
+  const [inThreeDays] = useState(() => Date.now() + 3 * DAY);
+  const [newYear] = useState(() => new Date(new Date().getFullYear() + 1, 0, 1));
+
+  const threeDays = useClockCountDown({ targetDate: inThreeDays, format: 'D[d] HH:mm:ss' });
+  const january = useClockCountDown({ targetDate: newYear, format: 'D[d] HH:mm:ss' });
+
+  const allStopped = !threeDays.isRunning && !january.isRunning;
+  const allCompleted = threeDays.isCompleted && january.isCompleted;
 
   return (
     <Stack gap="md">
       <Button
         onClick={() => {
           if (allStopped) {
-            newYear.resume();
-            halloween.resume();
+            threeDays.start();
+            january.start();
           } else {
-            newYear.pause();
-            halloween.pause();
+            threeDays.pause();
+            january.pause();
           }
         }}
-        variant={allStopped ? 'outline' : 'filled'}
+        variant={allStopped ? 'filled' : 'outline'}
         disabled={allCompleted}
       >
-        {allStopped ? 'Start Countdowns' : 'Stop Countdowns'}
+        {allStopped ? 'Resume countdowns' : 'Pause countdowns'}
       </Button>
 
       <Group gap="md" grow>
-        <CountdownCard countdown={newYear} title="New Year 2027" emoji="🎊" />
-        <CountdownCard countdown={halloween} title="Halloween 2026" emoji="🎃" />
+        <CountdownCard countdown={threeDays} title="In 3 days" emoji="⏳" />
+        <CountdownCard
+          countdown={january}
+          title={\`1 January \${newYear.getFullYear()}\`}
+          emoji="🎊"
+        />
+      </Group>
+    </Stack>
+  );
+}
+`;
+
+const DAY = 24 * 60 * 60 * 1000;
+
+function CountdownCard({
+  countdown,
+  title,
+  emoji,
+}: {
+  countdown: ReturnType<typeof useClockCountDown>;
+  title: string;
+  emoji: string;
+}) {
+  return (
+    <Paper p="md" withBorder style={{ textAlign: 'center' }}>
+      <Title order={5} mb="xs">
+        {emoji} {title}
+      </Title>
+      {countdown.isCompleted ? (
+        <Text fw={700} size="lg" c="green">
+          🎉 Event has arrived! 🎉
+        </Text>
+      ) : (
+        <>
+          <Text fw={700} size="lg" mb="xs">
+            {countdown.formatted}
+          </Text>
+          <Text size="sm" c="dimmed">
+            {countdown.days} days remaining
+          </Text>
+        </>
+      )}
+    </Paper>
+  );
+}
+
+function Demo() {
+  // Targets computed once, relative to now, so the demo never counts to a date already past
+  const [inThreeDays] = useState(() => Date.now() + 3 * DAY);
+  const [newYear] = useState(() => new Date(new Date().getFullYear() + 1, 0, 1));
+
+  const threeDays = useClockCountDown({ targetDate: inThreeDays, format: 'D[d] HH:mm:ss' });
+  const january = useClockCountDown({ targetDate: newYear, format: 'D[d] HH:mm:ss' });
+
+  const allStopped = !threeDays.isRunning && !january.isRunning;
+  const allCompleted = threeDays.isCompleted && january.isCompleted;
+
+  return (
+    <Stack gap="md">
+      <Button
+        onClick={() => {
+          if (allStopped) {
+            threeDays.start();
+            january.start();
+          } else {
+            threeDays.pause();
+            january.pause();
+          }
+        }}
+        variant={allStopped ? 'filled' : 'outline'}
+        disabled={allCompleted}
+      >
+        {allStopped ? 'Resume countdowns' : 'Pause countdowns'}
+      </Button>
+
+      <Group gap="md" grow>
+        <CountdownCard countdown={threeDays} title="In 3 days" emoji="⏳" />
+        <CountdownCard
+          countdown={january}
+          title={`1 January ${newYear.getFullYear()}`}
+          emoji="🎊"
+        />
       </Group>
     </Stack>
   );

@@ -14,6 +14,7 @@ function Demo() {
 
   const countdown = useClockCountDown({
     enabled: false, // Start paused
+    restartOnStart: true, // Start runs it again once it has finished
     hours,
     minutes,
     seconds,
@@ -40,7 +41,7 @@ function Demo() {
       </Text>
       
       <Group gap="xs" justify="center">
-        <Button onClick={countdown.resume} disabled={countdown.isRunning || countdown.isCompleted}>
+        <Button onClick={countdown.start} disabled={countdown.isRunning}>
           Start
         </Button>
         <Button onClick={countdown.pause} disabled={!countdown.isRunning} variant="outline">
@@ -65,6 +66,7 @@ function Demo() {
 
   const countdown = useClockCountDown({
     enabled: false, // Start paused
+    restartOnStart: true, // Start runs it again once it has finished
     hours,
     minutes,
     seconds,
@@ -139,10 +141,7 @@ function Demo() {
         </Text>
 
         <Group gap="xs" justify="center" mb="md">
-          <Button
-            onClick={countdown.resume}
-            disabled={countdown.isRunning || countdown.isCompleted}
-          >
+          <Button onClick={countdown.start} disabled={countdown.isRunning}>
             Start
           </Button>
           <Button onClick={countdown.pause} disabled={!countdown.isRunning} variant="outline">

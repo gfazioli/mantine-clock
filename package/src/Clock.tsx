@@ -22,6 +22,7 @@ import timezone from 'dayjs/plugin/timezone';
 import utc from 'dayjs/plugin/utc';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { defaultClockProps, parseTimeValue, round2 } from './clock-utils';
+import { ClockCountdown } from './ClockCountdown';
 import { ClockDigital } from './ClockDigital';
 import { ClockFaceStatic } from './ClockFaceStatic';
 import { createGeometry } from './geometry';
@@ -314,6 +315,7 @@ export type ClockFactory = Factory<{
   vars: ClockCssVariables;
   staticComponents: {
     Digital: typeof ClockDigital;
+    Countdown: typeof ClockCountdown;
   };
 }>;
 
@@ -744,5 +746,6 @@ export const Clock = factory<ClockFactory>((_props) => {
 });
 
 Clock.Digital = ClockDigital;
+Clock.Countdown = ClockCountdown;
 Clock.classes = classes;
 Clock.displayName = 'Clock';

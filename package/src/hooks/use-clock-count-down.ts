@@ -1,21 +1,24 @@
-import { useMounted } from '@mantine/hooks';
+import { useIsomorphicEffect } from '@mantine/hooks';
 import dayjs from 'dayjs';
 import duration from 'dayjs/plugin/duration';
-import timezonePlugin from 'dayjs/plugin/timezone';
-import utc from 'dayjs/plugin/utc';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useInsertionEffect, useRef, useState } from 'react';
+import { formatCountDown } from './format-count-down';
 
-dayjs.extend(utc);
-dayjs.extend(timezonePlugin);
 dayjs.extend(duration);
 
 /**
  * Options for configuring the `useClockCountDown` hook.
  */
 export interface UseClockCountDownOptions {
-  /** Whether the countdown is active and updating. */
+  /**
+   * Whether the countdown runs. At mount, `true` starts it at once and `false` waits for
+   * `start()`; after mount, changing it pauses and resumes the countdown, which keeps its place.
+   */
   enabled?: boolean;
-  /** The timezone to use for the countdown calculations. */
+  /**
+   * @deprecated Has no effect: a target is the same instant and a duration the same length in
+   * every timezone. A date string without an offset is read in the runtime's local timezone.
+   */
   timezone?: string;
   /** The frequency (in milliseconds) at which the countdown updates. Minimum 16ms. */
   updateFrequency?: number;
@@ -27,8 +30,12 @@ export interface UseClockCountDownOptions {
   padHours?: boolean;
   /** Whether to pad single-digit days with a leading zero. */
   padDays?: boolean;
-  /** Target date for the countdown (Date object or ISO string). */
-  targetDate?: Date | string;
+  /**
+   * Target date for the countdown: a `Date`, a date string or a timestamp in milliseconds.
+   * An invalid date gives zero values, and the countdown neither runs nor completes until it
+   * becomes valid.
+   */
+  targetDate?: Date | string | number;
   /** Number of hours to count down from current time. */
   hours?: number;
   /** Number of minutes to count down from current time. */
@@ -38,11 +45,32 @@ export interface UseClockCountDownOptions {
   /** Callback function called when countdown reaches zero. */
   onCountDownCompleted?: () => void;
   /**
+   * Called on every tick with the time left in milliseconds, the value returned as
+   * `totalMilliseconds`. The tick that reaches zero calls it with `0` before
+   * `onCountDownCompleted`; a `reset()` called there starts a new run, and the run it replaces
+   * does not complete. Not called on mount, while paused or after completion.
+   */
+  onTick?: (totalMilliseconds: number) => void;
+  /**
    * Round `days`, `hours`, `minutes`, `seconds` and the `formatted*` strings up to the next
    * whole second, so the display starts at the full duration and shows zero only on completion.
    * `totalMilliseconds` and `milliseconds` stay exact. Rounds down when `false`.
    */
   roundUp?: boolean;
+  /**
+   * With `true`, `start()` on a finished duration countdown runs it again from the configured
+   * duration, and its completion callback fires again at the new end. `resume()` still does
+   * nothing once finished, and a target already past stays finished.
+   */
+  restartOnStart?: boolean;
+  /**
+   * Format of `formatted`, with dayjs-style tokens: `D`, `H`, `m` and `s` for days, hours,
+   * minutes and seconds, `S`, `SS` and `SSS` for tenths, hundredths and milliseconds, and text in
+   * square brackets kept as written. The number of letters sets the zero padding, and a unit
+   * missing from the format rolls into the next smaller one shown, so `mm:ss` shows 62 minutes
+   * as `62:00`. Defaults to `'HH:mm:ss'`.
+   */
+  format?: string;
 }
 
 /**
@@ -73,11 +101,19 @@ export interface ClockCountDownData {
   formattedMinutes: string;
   /** The formatted seconds string (with padding if enabled). */
   formattedSeconds: string;
+  /**
+   * The time left in `format`, rounded as the other fields are (down, or up with `roundUp`);
+   * exact when the format shows fractions of a second.
+   */
+  formatted: string;
   /** Pause/stop the countdown */
   pause: () => void;
   /** Resume the countdown from current position */
   resume: () => void;
-  /** Start the countdown (alias for resume) */
+  /**
+   * Start the countdown, or resume it from where it stopped. With `restartOnStart`, run a finished
+   * duration countdown again from the configured duration
+   */
   start: () => void;
   /** Reset the countdown to initial values */
   reset: () => void;
@@ -98,21 +134,36 @@ function nearestGridLine(now: number, end: number, origin: number, interval: num
 }
 
 /**
+ * The configured duration in whole milliseconds, one hour when none is set. A duration needs no
+ * clock reading, so `seconds: 5` starts at exactly 5000 ms; whole milliseconds, so `hours: 1.1`
+ * does not leave a fraction that roundUp turns into a second
+ */
+function getDurationMs(hours: number, minutes: number, seconds: number) {
+  // A value that is not a finite number counts as zero
+  const h = Number.isFinite(hours) ? Math.max(0, hours) : 0;
+  const m = Number.isFinite(minutes) ? Math.max(0, minutes) : 0;
+  const s = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
+  return h === 0 && m === 0 && s === 0
+    ? 3_600_000
+    : Math.round(h * 3_600_000 + m * 60_000 + s * 1000);
+}
+
+/**
  * `useClockCountDown` is a React hook that provides real-time countdown data.
  *
  * This hook allows you to create a countdown timer to a specific date or time duration.
  * You can specify either a target date or a duration (hours, minutes, seconds) from the current time.
- * The hook returns an object containing detailed countdown information and supports timezone
- * and update frequency options.
+ * The hook returns an object containing detailed countdown information and supports update
+ * frequency and rounding options.
  *
  * @param {UseClockCountDownOptions} options - Configuration options for the countdown.
  * @returns {ClockCountDownData} An object containing the current countdown data.
  *
  * @example
- * // Countdown to a specific date
- * const { hours, minutes, seconds, isCompleted } = useClockCountDown({
- *   targetDate: '2024-12-31T23:59:59Z',
- *   timezone: 'America/New_York',
+ * // Countdown to next 1 January, computed once so the target is never in the past
+ * const [newYear] = useState(() => new Date(new Date().getFullYear() + 1, 0, 1));
+ * const { days, hours, minutes, seconds, isCompleted } = useClockCountDown({
+ *   targetDate: newYear,
  *   onCountDownCompleted: () => console.log('Happy New Year!'),
  * });
  *
@@ -135,7 +186,6 @@ function nearestGridLine(now: number, end: number, origin: number, interval: num
  */
 export function useClockCountDown({
   enabled = true,
-  timezone = 'UTC',
   updateFrequency = 1000,
   padSeconds = false,
   padMinutes = false,
@@ -146,237 +196,246 @@ export function useClockCountDown({
   minutes = 0,
   seconds = 0,
   onCountDownCompleted,
+  onTick,
   roundUp = false,
+  restartOnStart = false,
+  format = 'HH:mm:ss',
 }: UseClockCountDownOptions): ClockCountDownData {
-  const mounted = useMounted();
-
   // Clamp updateFrequency to minimum 16ms, fallback to 1000ms for non-finite values
-  const effectiveUpdateFrequency = Number.isFinite(updateFrequency)
-    ? Math.max(16, updateFrequency)
-    : 1000;
+  const interval = Number.isFinite(updateFrequency) ? Math.max(16, updateFrequency) : 1000;
 
-  // State
-  const [remainingTime, setRemainingTime] = useState(0);
+  // What the countdown counts: the target as a timestamp (NaN when invalid), so a new Date for
+  // the same instant changes nothing, or the duration. A change of either starts a new run
+  const targetTime =
+    targetDate !== undefined && targetDate !== null ? dayjs(targetDate).valueOf() : null;
+  const durationMs = getDurationMs(hours, minutes, seconds);
+  const runKey = String(targetTime ?? `${durationMs}ms`);
+
+  // A duration needs no clock, so the server and the first client render already show it; the
+  // time left until a target is set before the first paint, by the effect below
+  const initialValue = targetTime !== null ? 0 : durationMs;
+  const [remainingTime, setRemainingTime] = useState(initialValue);
   const [isRunning, setIsRunning] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
-  // Bumped by resume and reset, so the timer re-aligns its grid even when isRunning
-  // stays true (reset while running)
+  // Bumped by every (re)start, so the timer re-aligns its grid even when isRunning stays true
   const [runId, setRunId] = useState(0);
 
-  // The target as a timestamp: a new Date for the same instant changes nothing
-  const targetTime = targetDate ? dayjs(targetDate).tz(timezone).valueOf() : null;
+  // The run, kept in refs so the controls and the timer always read its current state
+  const remainingRef = useRef(initialValue);
+  const runningRef = useRef(false);
+  const completedRef = useRef(false); // The run has ended and its callback has fired
+  const endRef = useRef(0); // End of the run while running
+  // Grid origin while running: the target in target mode, the (re)start in duration mode
+  const originRef = useRef(0);
+  const runKeyRef = useRef<string | null>(null); // The key of the current run
+  // Bumped by every start and reset, so a tick can tell that its run has been replaced
+  const runRef = useRef(0);
+  const enabledRef = useRef(enabled); // The enabled value last applied
+  // The latest options and callbacks: a new function on every render never restarts the timer
+  const latest = {
+    targetTime,
+    durationMs,
+    enabled,
+    restartOnStart,
+    onCountDownCompleted,
+    onTick,
+  };
+  const latestRef = useRef(latest);
+  // Updated on commit, not during render: a render that never commits (a transition that
+  // suspends) must not hand its callbacks to the running timer. An insertion effect, since React
+  // runs every insertion effect of a commit before any layout effect, descendants' included, so
+  // a control called from any layout effect reads the options being committed. It does not run
+  // on the server, where the initial value of the ref serves the first render
+  useInsertionEffect(() => {
+    latestRef.current = latest;
+  });
 
-  // Refs
-  const initialDurationRef = useRef(0);
-  const wallClockStartRef = useRef<number>(0);
-  const completedCallbackRef = useRef(onCountDownCompleted);
-  const initialEnabledRef = useRef(enabled); // Store initial enabled state - set once
-  const finishedRef = useRef(false); // The current run has completed
+  // The functions below read and write the run through refs and state setters, so the version
+  // created by any render behaves the same
+  const show = (value: number) => {
+    remainingRef.current = value;
+    setRemainingTime(value);
+  };
 
-  // Update callback ref when it changes
-  useEffect(() => {
-    completedCallbackRef.current = onCountDownCompleted;
-  }, [onCountDownCompleted]);
+  const setRunning = (value: boolean) => {
+    runningRef.current = value;
+    setIsRunning(value);
+  };
 
-  // Calculate initial duration
-  const calculateInitialDuration = useCallback(() => {
-    if (!mounted) {
-      return 0;
-    }
+  const setCompleted = (value: boolean) => {
+    completedRef.current = value;
+    setIsCompleted(value);
+  };
 
-    if (targetTime !== null) {
-      return Math.max(0, targetTime - Date.now());
-    }
-
-    const h = Math.max(0, hours);
-    const m = Math.max(0, minutes);
-    const s = Math.max(0, seconds);
-
-    // Default to 1 hour if no duration specified. A duration needs no clock reading,
-    // so `seconds: 5` starts at exactly 5000 ms
-    // Whole milliseconds: `hours: 1.1` must not leave a fraction that roundUp turns into a second
-    return h === 0 && m === 0 && s === 0
-      ? 3_600_000
-      : Math.round(h * 3_600_000 + m * 60_000 + s * 1000);
-  }, [targetTime, hours, minutes, seconds, mounted]);
-
-  // End the current run at zero and tell the consumer, once: the callback may call pause()
-  // before React commits isRunning=false, and must not complete the run again
-  const finishRun = useCallback(() => {
-    if (finishedRef.current) {
+  // End the run at zero and tell the consumer, once per run: the callback may call pause()
+  // before React commits, and must not complete the run again
+  const finish = () => {
+    if (completedRef.current) {
       return;
     }
-    finishedRef.current = true;
-    setRemainingTime(0);
-    setIsCompleted(true);
-    setIsRunning(false);
-    completedCallbackRef.current?.();
-  }, []);
+    setRunning(false);
+    show(0);
+    setCompleted(true);
+    latestRef.current.onCountDownCompleted?.();
+  };
 
-  // Restart a run from the current position (resume, reset)
-  const startRun = useCallback(() => {
-    finishedRef.current = false;
-    wallClockStartRef.current = Date.now();
-    setRunId((id) => id + 1);
-    setIsRunning(true);
-  }, []);
-
-  // Initialize duration when parameters change
-  useEffect(() => {
-    if (!mounted) {
-      return;
-    }
-
-    const dur = calculateInitialDuration();
-    initialDurationRef.current = dur;
-    setRemainingTime(dur);
-    finishedRef.current = false;
-
-    if (dur <= 0) {
-      // A target already in the past completes at once (A8)
-      finishRun();
-    } else if (enabled) {
-      setIsCompleted(false);
-      wallClockStartRef.current = Date.now();
-      setIsRunning(true);
-    } else {
-      setIsCompleted(false);
-      setIsRunning(false);
-    }
-  }, [mounted, calculateInitialDuration, enabled, finishRun]);
-
-  // End of the current run: the target in target mode, the (re)start time plus the
-  // time left in duration mode. Read from the system clock, so a throttled tab does not drift
-  const getRunEnd = useCallback(
-    () => targetTime ?? wallClockStartRef.current + initialDurationRef.current,
-    [targetTime]
-  );
-
-  // Timer logic: one setTimeout per tick, on a grid of whole intervals
-  useEffect(() => {
-    if (!mounted || !isRunning || isCompleted) {
-      return;
-    }
-
-    const interval = effectiveUpdateFrequency;
-    const end = getRunEnd();
-    // Target mode counts whole intervals before the target; duration mode whole
-    // intervals from the (re)start
-    const origin = targetTime !== null ? end : wallClockStartRef.current;
-
-    let timeoutId: ReturnType<typeof setTimeout> | undefined;
-
-    const schedule = (delay: number) => {
-      // An invalid targetDate gives NaN: keep ticking at the interval instead of in a loop
-      timeoutId = setTimeout(tick, Number.isFinite(delay) ? delay : interval);
-    };
-
-    function tick() {
-      const now = Date.now();
-      const line = nearestGridLine(now, end, origin, interval);
-      const remaining = Math.max(0, end - line);
-      if (remaining <= 0) {
-        finishRun();
+  // Run from the current position: against the target, or for the time shown in duration mode.
+  // The end is read from the system clock, so a throttled tab does not drift
+  const begin = () => {
+    const now = Date.now();
+    const { targetTime: target } = latestRef.current;
+    if (target !== null) {
+      if (Number.isNaN(target)) {
+        // An invalid target never runs
         return;
       }
-      setRemainingTime(remaining);
+      if (target <= now) {
+        finish();
+        return;
+      }
+      endRef.current = target;
+      originRef.current = target;
+      show(target - now);
+    } else {
+      endRef.current = now + remainingRef.current;
+      originRef.current = now;
+    }
+    runRef.current += 1;
+    setRunning(true);
+    setRunId((id) => id + 1);
+  };
 
-      // The grid line after the one just reported, clamped to the end
-      schedule(Math.max(1, Math.min(end, line + interval) - now));
+  // Back to the start of the run: the full duration or the time left until the target, running
+  // when enabled. A target already in the past completes at once
+  const initialise = () => {
+    const { targetTime: target, durationMs: duration, enabled: run } = latestRef.current;
+    runRef.current += 1;
+    setRunning(false);
+    if (Number.isNaN(target)) {
+      // An invalid target shows zero, and neither runs nor completes until it becomes valid
+      setCompleted(false);
+      show(0);
+      return;
+    }
+    const startValue = target !== null ? target - Date.now() : duration;
+    if (startValue <= 0) {
+      finish();
+      return;
+    }
+    setCompleted(false);
+    show(startValue);
+    if (run) {
+      begin();
+    }
+  };
+
+  // A new run on mount and when the target or the duration changes, before the browser paints.
+  // The key outlives React Activity hiding and showing the component, so a run shown again keeps
+  // its place
+  useIsomorphicEffect(() => {
+    if (runKeyRef.current === runKey) {
+      return;
+    }
+    runKeyRef.current = runKey;
+    completedRef.current = false;
+    initialise();
+  }, [runKey]);
+
+  // Timer logic: one setTimeout per tick, on a grid of whole intervals. Target mode counts whole
+  // intervals before the target; duration mode whole intervals from the (re)start
+  useEffect(() => {
+    if (!isRunning) {
+      return undefined;
     }
 
-    // The first tick goes to the first grid line after now
+    const end = endRef.current;
+    const origin = originRef.current;
+    const run = runRef.current;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    // Paused, restarted or reset since this timer started, by a control or by a callback
+    const replaced = () => !runningRef.current || runRef.current !== run;
+
+    function tick() {
+      if (replaced()) {
+        return;
+      }
+      const now = Date.now();
+      const line = nearestGridLine(now, end, origin, interval);
+      const remaining = end - line;
+      if (remaining > 0) {
+        show(remaining);
+        // The grid line after the one just reported, clamped to the end
+        timeoutId = setTimeout(tick, Math.max(1, Math.min(end, line + interval) - now));
+      }
+      latestRef.current.onTick?.(remaining);
+      // The tick that completes stops the timer, unless onTick has already replaced the run:
+      // a reset() there starts a new run, which this tick must not end
+      if (remaining <= 0 && !replaced()) {
+        finish();
+      }
+    }
+
+    // A run shown again by React Activity has missed its ticks: report where it is at once.
+    // Otherwise the first tick goes to the first grid line after now
     const now = Date.now();
-    const firstLine = origin + (Math.floor((now - origin) / interval) + 1) * interval;
-    schedule(Math.max(0, Math.min(end, firstLine) - now));
+    const lastLine = origin + Math.floor((now - origin) / interval) * interval;
+    if (end - lastLine < remainingRef.current) {
+      tick();
+    } else {
+      timeoutId = setTimeout(tick, Math.max(0, Math.min(end, lastLine + interval) - now));
+    }
 
     return () => clearTimeout(timeoutId);
-    // calculateInitialDuration and enabled: the initialisation effect restarts a running
-    // countdown with new options without bumping runId (a bump there would re-render forever
-    // with a target created during render, as in new Date(Date.now() + 60_000))
-  }, [
-    mounted,
-    isRunning,
-    isCompleted,
-    effectiveUpdateFrequency,
-    runId,
-    calculateInitialDuration,
-    enabled,
-    getRunEnd,
-    targetTime,
-    finishRun,
-  ]);
+  }, [isRunning, interval, runId]);
 
-  // Control functions
+  // Control functions: stable, they read the run from refs
   const pause = useCallback(() => {
-    if (!isRunning) {
+    if (!runningRef.current) {
       return;
     }
     // Show the exact time left, and keep it so a duration countdown resumes from it
-    const remaining = Math.max(0, getRunEnd() - Date.now());
+    const remaining = endRef.current - Date.now();
     if (remaining <= 0) {
       // The end has passed and its tick has not run yet (a throttled tab): complete now
-      finishRun();
+      finish();
       return;
     }
-    setIsRunning(false);
-    if (targetTime === null) {
-      initialDurationRef.current = remaining;
-    }
-    setRemainingTime(remaining);
-  }, [isRunning, getRunEnd, targetTime, finishRun]);
+    setRunning(false);
+    show(remaining);
+  }, []);
 
   const resume = useCallback(() => {
-    if (!mounted || isCompleted || remainingTime <= 0) {
+    if (runningRef.current || completedRef.current) {
       return;
     }
-    startRun();
-  }, [mounted, isCompleted, remainingTime, startRun]);
+    begin();
+  }, []);
 
-  const reset = useCallback(() => {
-    finishedRef.current = false;
-    setIsRunning(false);
-    setIsCompleted(false);
-    const dur = calculateInitialDuration();
-    initialDurationRef.current = dur;
-    setRemainingTime(dur);
-    wallClockStartRef.current = Date.now();
-
-    // Restore initial enabled state
-    if (initialEnabledRef.current && dur > 0) {
-      startRun();
+  const start = useCallback(() => {
+    const { restartOnStart: restart, targetTime: target, durationMs: duration } = latestRef.current;
+    if (restart && completedRef.current && target === null) {
+      // A new run of a finished duration countdown, which may be asked for by its own callback
+      setCompleted(false);
+      show(duration);
     }
-  }, [calculateInitialDuration, startRun]);
+    resume();
+  }, []);
 
-  // Helper to build zeroed return value
-  const buildZeroResult = (completed: boolean, running: boolean): ClockCountDownData => ({
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-    milliseconds: 0,
-    totalMilliseconds: 0,
-    isCompleted: completed,
-    isRunning: running,
-    formattedDays: padDays ? '00' : '0',
-    formattedHours: padHours ? '00' : '0',
-    formattedMinutes: padMinutes ? '00' : '0',
-    formattedSeconds: padSeconds ? '00' : '0',
-    pause: completed ? () => {} : pause,
-    resume: completed ? () => {} : resume,
-    start: completed ? () => {} : resume,
-    reset,
-  });
+  // Back to the start, running when enabled is true now
+  const reset = useCallback(() => initialise(), []);
 
-  // Return static values during SSR
-  if (!mounted) {
-    return buildZeroResult(false, false);
-  }
-
-  // Handle completed state
-  if (isCompleted || remainingTime <= 0) {
-    return buildZeroResult(true, false);
-  }
+  // After mount, enabled pauses and resumes the run, which keeps its place
+  useIsomorphicEffect(() => {
+    if (enabledRef.current === enabled) {
+      return;
+    }
+    enabledRef.current = enabled;
+    if (enabled) {
+      resume();
+    } else {
+      pause();
+    }
+  }, [enabled]);
 
   // Calculate time components from remaining time, rounded up to a whole second with roundUp
   const dur = dayjs.duration(roundUp ? Math.ceil(remainingTime / 1000) * 1000 : remainingTime);
@@ -406,15 +465,16 @@ export function useClockCountDown({
     seconds: remainingSecondsCount,
     milliseconds: remainingMilliseconds,
     totalMilliseconds: remainingTime,
-    isCompleted: false,
+    isCompleted,
     isRunning,
     formattedDays,
     formattedHours,
     formattedMinutes,
     formattedSeconds,
+    formatted: formatCountDown(remainingTime, format, roundUp),
     pause,
     resume,
-    start: resume,
+    start,
     reset,
   };
 }

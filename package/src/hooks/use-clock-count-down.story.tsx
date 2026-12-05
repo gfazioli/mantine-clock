@@ -163,7 +163,6 @@ export function SpecificDateCountdown() {
   const countdown = useClockCountDown({
     enabled: false, // Start paused to let user control
     targetDate: endOfDay,
-    timezone: 'UTC',
     padHours: true,
     padMinutes: true,
     padSeconds: true,
@@ -330,6 +329,44 @@ export function Rounding() {
       <RoundingPair key={run} />
       <Button onClick={() => setRun((current) => current + 1)} w={200}>
         Restart both
+      </Button>
+    </Stack>
+  );
+}
+
+export function TickAnnouncements() {
+  const [announcements, setAnnouncements] = useState<string[]>([]);
+  const countdown = useClockCountDown({
+    seconds: 30,
+    enabled: false,
+    onTick: (totalMilliseconds) => {
+      if (totalMilliseconds > 0 && totalMilliseconds % 10_000 === 0) {
+        setAnnouncements((current) => [...current, `${totalMilliseconds / 1000} seconds left`]);
+      }
+    },
+    onCountDownCompleted: () => setAnnouncements((current) => [...current, "Time's up"]),
+  });
+
+  return (
+    <Stack gap="md">
+      <Title order={3}>onTick: a milestone every ten seconds</Title>
+      <CountdownDisplay countdown={countdown} title="30 seconds" />
+      <Text size="sm" aria-live="polite">
+        {announcements.join(' · ') || 'No announcement yet'}
+      </Text>
+    </Stack>
+  );
+}
+
+export function RestartOnStart() {
+  const countdown = useClockCountDown({ seconds: 5, enabled: false, restartOnStart: true });
+
+  return (
+    <Stack gap="md">
+      <Title order={3}>restartOnStart: Start runs a finished countdown again</Title>
+      <CountdownDisplay countdown={countdown} title="5 seconds" />
+      <Button onClick={countdown.start} disabled={countdown.isRunning} w={200}>
+        Start
       </Button>
     </Stack>
   );

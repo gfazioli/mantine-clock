@@ -43,18 +43,21 @@ interface ClockDigitalMediaVariablesProps {
   size?: StyleProp<MantineSize | number | (string & {})>;
   gap?: StyleProp<number | string>;
   selector: string;
+  /** Prefix of the CSS variables: `--clock-digital` for Clock.Digital, `--clock-countdown` for Clock.Countdown */
+  prefix?: string;
 }
 
 export function ClockDigitalMediaVariables({
   size,
   gap,
   selector,
+  prefix = '--clock-digital',
 }: ClockDigitalMediaVariablesProps) {
   const theme = useMantineTheme();
 
   const baseStyles: Record<string, string | undefined> = filterProps({
-    '--clock-digital-size': toSizePx(getBaseValue(size) as MantineSize | number | string),
-    '--clock-digital-gap': toGapValue(getBaseValue(gap) as number | string),
+    [`${prefix}-size`]: toSizePx(getBaseValue(size) as MantineSize | number | string),
+    [`${prefix}-gap`]: toGapValue(getBaseValue(gap) as number | string),
   });
 
   const queries = keys(theme.breakpoints).reduce<Record<string, Record<string, string>>>(
@@ -72,7 +75,7 @@ export function ClockDigitalMediaVariables({
           (size as Record<string, unknown>)[breakpoint] as MantineSize | number | string
         );
         if (val) {
-          acc[breakpoint]['--clock-digital-size'] = val;
+          acc[breakpoint][`${prefix}-size`] = val;
         }
       }
 
@@ -83,7 +86,7 @@ export function ClockDigitalMediaVariables({
       ) {
         const val = toGapValue((gap as Record<string, unknown>)[breakpoint] as number | string);
         if (val) {
-          acc[breakpoint]['--clock-digital-gap'] = val;
+          acc[breakpoint][`${prefix}-gap`] = val;
         }
       }
 

@@ -21,6 +21,7 @@ export { worldClocks as useClockWorldClocks } from './useClock.demo.worldClocks'
 export { interactive as useClockCountDownInteractive } from './useClockCountDown.demo.interactive';
 export { targetDates as useClockCountDownTargetDates } from './useClockCountDown.demo.targetDates';
 export { roundUp as useClockCountDownRoundUp } from './useClockCountDown.demo.roundUp';
+export { onTick as useClockCountDownOnTick } from './useClockCountDown.demo.onTick';
 
 // New feature demos
 export { digital } from './Clock.demo.digital';
@@ -32,3 +33,6 @@ export { customHands } from './Clock.demo.customHands';
 export { responsiveSize } from './Clock.demo.responsiveSize';
 export { digitalConfigurator } from './ClockDigital.demo.configurator';
 export { digitalStylesApi } from './ClockDigital.demo.stylesApi';
+export { countdownConfigurator } from './ClockCountdown.demo.configurator';
+export { countdownUsage } from './ClockCountdown.demo.usage';
+export { countdownStylesApi } from './ClockCountdown.demo.stylesApi';

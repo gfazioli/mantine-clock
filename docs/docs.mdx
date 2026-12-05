@@ -68,16 +68,18 @@ export const hooksData = {
       enabled: {
         name: 'enabled',
         type: { name: 'boolean' },
-        description: 'Whether the countdown is active and updating',
+        description:
+          'Whether the countdown runs. At mount, true starts it at once and false waits for start(); after mount, changing it pauses and resumes the countdown, which keeps its place',
         required: false,
         defaultValue: { value: 'true' },
       },
       timezone: {
         name: 'timezone',
         type: { name: 'string' },
-        description: 'The timezone to use for countdown calculations',
+        description:
+          'Deprecated, has no effect: a target is the same instant and a duration the same length in every timezone. A date string without an offset is read in the local timezone of the browser',
         required: false,
-        defaultValue: { value: "'UTC'" },
+        defaultValue: null,
       },
       updateFrequency: {
         name: 'updateFrequency',
@@ -121,9 +123,9 @@ export const hooksData = {
       },
       targetDate: {
         name: 'targetDate',
-        type: { name: 'Date | string' },
+        type: { name: 'Date | string | number' },
         description:
-          'Target date for the countdown (Date object or ISO string)',
+          'Target date for the countdown: a Date, a date string or a timestamp in milliseconds. An invalid date gives zero values, and the countdown neither runs nor completes until it becomes valid',
         required: false,
         defaultValue: null,
       },
@@ -159,11 +161,35 @@ export const hooksData = {
         required: false,
         defaultValue: null,
       },
+      onTick: {
+        name: 'onTick',
+        type: { name: '(totalMilliseconds: number) => void' },
+        description:
+          'Called on every tick with the time left in milliseconds, the value returned as totalMilliseconds. The tick that reaches zero calls it with 0 before onCountDownCompleted; a reset() called there starts a new run, and the run it replaces does not complete. Not called on mount, while paused or after completion. A new function on every render does not restart the timer',
+        required: false,
+        defaultValue: null,
+      },
       roundUp: {
         name: 'roundUp',
         type: { name: 'boolean' },
         description:
           'Round days, hours, minutes, seconds and the formatted strings up to the next whole second, so the display starts at the full duration and shows zero only on completion. totalMilliseconds and milliseconds stay exact',
+        required: false,
+        defaultValue: { value: 'false' },
+      },
+      format: {
+        name: 'format',
+        type: { name: 'string' },
+        description:
+          'Format of formatted, with dayjs-style tokens: D, H, m and s for days, hours, minutes and seconds, S, SS and SSS for tenths, hundredths and milliseconds, and text in square brackets kept as written. The number of letters sets the zero padding, and a unit missing from the format rolls into the next smaller one shown, so mm:ss shows 62 minutes as 62:00',
+        required: false,
+        defaultValue: { value: "'HH:mm:ss'" },
+      },
+      restartOnStart: {
+        name: 'restartOnStart',
+        type: { name: 'boolean' },
+        description:
+          'With true, start() on a finished duration countdown runs it again from the configured duration, and the completion callback fires again at the new end. resume() still does nothing once finished, and a target already past stays finished',
         required: false,
         defaultValue: { value: 'false' },
       },
@@ -385,6 +411,14 @@ export const hooksData = {
         required: true,
         defaultValue: null,
       },
+      formatted: {
+        name: 'formatted',
+        type: { name: 'string' },
+        description:
+          'The time left in format (HH:mm:ss by default), rounded as the other fields are: down, or up with roundUp. Exact when the format shows fractions of a second',
+        required: true,
+        defaultValue: null,
+      },
       pause: {
         name: 'pause',
         type: { name: 'function' },
@@ -403,7 +437,7 @@ export const hooksData = {
         name: 'start',
         type: { name: 'function' },
         description:
-          'Function to start the countdown (alias for resume)',
+          'Function to start the countdown, or resume it from where it stopped. With restartOnStart, it runs a finished duration countdown again from the configured duration',
         required: true,
         defaultValue: null,
       },
@@ -768,7 +802,7 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><No /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Countdown to a target date" note="targetDate takes a Date or a date string in both, and the countdown starts by itself" /></Table.Td>
+      <Table.Td><Cap title="Countdown to a target date" note="targetDate takes a Date, a date string or a timestamp in milliseconds in both, and the countdown starts by itself" /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
@@ -778,7 +812,7 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Start, pause, resume, reset and auto start" note="start, pause, resume, reset and isRunning here, running by default (enabled: true); start, stop, reset and running in core's hook, where autoStart is true for targetDate and false for countStart. reset starts again here when the countdown was enabled at mount, and stops in core. Stat.Countdown has no controls" /></Table.Td>
+      <Table.Td><Cap title="Start, pause, resume, reset and auto start" note="start, pause, resume, reset and isRunning here, running by default (enabled: true); start, stop, reset and running in core's hook, where autoStart is true for targetDate and false for countStart. reset starts again here when enabled is true, and stops in core; changing enabled after mount pauses and resumes. Stat.Countdown has no controls" /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
@@ -808,45 +842,60 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Callback on every tick" note="onTick receives the milliseconds left on every tick, in the hook and on Stat.Countdown" /></Table.Td>
-      <Table.Td ta="center"><No /></Table.Td>
+      <Table.Td><Cap title="Callback on every tick" note="onTick receives the milliseconds left on every tick, with 0 before the completion callback, in both hooks and on Stat.Countdown; a new function on every render does not restart the timer" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Format string and a ready-made display" note="Stat.Countdown takes a dayjs-style format (D, H, m, s, S, literals in square brackets, HH:mm:ss by default); a unit missing from the format rolls into the next smaller one shown, so mm:ss shows 62 minutes as 62:00. It adds label, icon, prefix and suffix" /></Table.Td>
-      <Table.Td ta="center"><No /></Table.Td>
+      <Table.Td><Cap title="Format string and a ready-made display" note="Both take a dayjs-style format (D, H, m, s, S, literals in square brackets, HH:mm:ss by default); a unit missing from the format rolls into the next smaller one shown, so mm:ss shows 62 minutes as 62:00. Here the hook returns it as formatted and Clock.Countdown displays it, from a date or a duration; core formats only in Stat.Countdown, which counts down to a date and adds label, icon, prefix and suffix" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Timestamp targets and invalid dates" note="Core's targetDate also takes a timestamp in milliseconds, and an invalid date gives 0, does not run and does not call onComplete — here targetDate is typed as a Date or a string, and an invalid date gives NaN for days, hours and totalMilliseconds, and a countdown that keeps running and never completes" /></Table.Td>
-      <Table.Td ta="center"><No /></Table.Td>
+      <Table.Td><Cap title="Timestamp targets and invalid dates" note="Both take a timestamp in milliseconds as targetDate. An invalid date gives 0, does not run and does not call the completion callback; it starts when the date becomes valid, and a running countdown whose date becomes invalid stops" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Run again with start after it finishes" note="In countStart mode, start after 0 runs again from countStart — here a finished duration countdown runs again with reset (then start, when enabled is false)" /></Table.Td>
-      <Table.Td ta="center"><No /></Table.Td>
+      <Table.Td><Cap title="Run again with start after it finishes" note="start on a finished duration countdown runs it again from the full duration, and on an expired target does nothing and does not call the completion callback again. Opt-in here with restartOnStart (start does nothing after completion by default); the default in core's countStart mode" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Time left in the server HTML and on the first paint" note="Stat.Countdown renders an estimate on the server; useCountdown renders 0 there in targetDate mode (countStart in countStart mode) and sets the value before the first paint in the browser — here every value is 0 until the component has mounted, and isCompleted reads true for one render right after mount" /></Table.Td>
-      <Table.Td ta="center"><No /></Table.Td>
+      <Table.Td><Cap title="Time left in the server HTML and on the first paint" note="Both hooks render a duration on the server and 0 for a target, which needs the client's clock, then set the time left before the first paint in the browser; neither reports completion before the run has ended. Clock.Countdown and Stat.Countdown render an estimate of the time left until a date on the server" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Keeps its place inside React Activity" note="Hidden and shown again by React's Activity, core keeps the same end time, stays stopped if it was stopped and calls onComplete once — here a duration countdown starts again from the full duration when it is shown, a paused one starts again from the full duration (running, unless enabled is false), and a finished targetDate countdown calls onCountDownCompleted again" /></Table.Td>
-      <Table.Td ta="center"><No /></Table.Td>
+      <Table.Td><Cap title="Keeps its place inside React Activity" note="Hidden and shown again by React's Activity, both keep the same end time, stay paused when they were paused and call the completion callback once — here a running countdown also shows where it is as soon as it is shown again, where core waits for its next tick" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
   </Table.Tbody>
 </Table>
 
-**When to use which.** Reach for core `useCountdown` or `Stat.Countdown` for a text countdown in an app already on Mantine 9.9 or later. Reach for `useClockCountDown` to show the time left on a `Clock` face, to get zero-padded strings for each unit, or when the app is on Mantine 9.0 to 9.8.
+**When to use which.** Reach for core `useCountdown` or `Stat.Countdown` for a countdown in an app already on Mantine 9.9 or later that needs nothing else from this package, or for a `Stat` card with a label and an icon. Reach for `useClockCountDown` to show the time left on a `Clock` face, for zero-padded strings for each unit, for a text display of a duration with `Clock.Countdown`, or when the app is on Mantine 9.0 to 9.8.
 
 #### Rounding
 
 Every tick lands on a whole interval, so a 5 second countdown reads 5, 4, 3, 2, 1 and reaches 0 when it completes. The time left can still fall between whole seconds: the first value of a target that is 3.4 seconds away, a countdown paused mid-second, or an `updateFrequency` under a second. By default `days`, `hours`, `minutes`, `seconds` and the formatted strings round down, as a stopwatch does, so the last second reads 0. With `roundUp` they round up to the next whole second, as a countdown display usually does: it starts at the full duration and shows 0 only on completion. `totalMilliseconds` and `milliseconds` stay exact either way.
 
 <Demo data={demos.useClockCountDownRoundUp} />
+
+#### Format string
+
+`formatted` holds the time left in `format`, `HH:mm:ss` by default, with dayjs-style tokens: `D`, `H`, `m` and `s` for days, hours, minutes and seconds, `S`, `SS` and `SSS` for tenths, hundredths and milliseconds, and text in square brackets kept as written. The number of letters sets the zero padding. A unit missing from the format rolls into the next smaller one shown, so `mm:ss` shows 62 minutes as `62:00` and `D[d] HH:mm:ss` shows 26 hours as `1d 02:00:00`, where `hours` alone stops at 23. Whole units round like the other fields, down or up with `roundUp`; a format with fractions shows the exact time, so pair it with an `updateFrequency` under a second.
+
+```tsx
+const { formatted } = useClockCountDown({ minutes: 90, format: 'mm:ss' }); // "90:00"
+const lap = useClockCountDown({ seconds: 10, format: 'ss.SS', updateFrequency: 50 }); // "10.00"
+```
+
+#### Callback on every tick
+
+`onTick` receives the time left in milliseconds on every tick, the same value the hook returns as `totalMilliseconds`, and `0` on the tick that completes, before `onCountDownCompleted`. Ticks land on whole intervals, so a milestone check such as `totalMilliseconds % 10_000 === 0` meets every tenth second exactly. This demo announces each one in an `aria-live` region, which screen readers read once, where the ticking value itself would be read on every change.
+
+<Demo data={demos.useClockCountDownOnTick} />
 
 #### Countdown to Specific Dates
 
@@ -887,3 +936,19 @@ The `Clock.Digital` compound component renders a digital clock display. It suppo
 ### Clock.Digital Styles API
 
 <Demo data={demos.digitalStylesApi} />
+
+## Clock.Countdown
+
+The `Clock.Countdown` compound component shows a countdown as text, in the `Clock.Digital` styles. It runs `useClockCountDown` with the options you pass: `targetDate`, or `hours`, `minutes` and `seconds`, plus `format`, `roundUp`, `onTick` and `onCountDownCompleted`. `running` pauses and resumes it. With a format that shows fractions of a second it updates about 30 times a second, unless you set `updateFrequency`.
+
+On the server, and before it mounts, a countdown to a date renders an estimate of the time left, since the server cannot know the browser's clock; the live value replaces it once mounted, without a hydration warning. A duration needs no clock and renders the same on both.
+
+<Demo data={demos.countdownConfigurator} />
+
+### Clock.Countdown Examples
+
+<Demo data={demos.countdownUsage} />
+
+### Clock.Countdown Styles API
+
+<Demo data={demos.countdownStylesApi} />
