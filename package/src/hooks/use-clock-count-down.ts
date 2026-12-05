@@ -27,8 +27,12 @@ export interface UseClockCountDownOptions {
   padHours?: boolean;
   /** Whether to pad single-digit days with a leading zero. */
   padDays?: boolean;
-  /** Target date for the countdown (Date object or ISO string). */
-  targetDate?: Date | string;
+  /**
+   * Target date for the countdown: a `Date`, a date string or a timestamp in milliseconds.
+   * An invalid date gives zero values, and the countdown neither runs nor completes until it
+   * becomes valid.
+   */
+  targetDate?: Date | string | number;
   /** Number of hours to count down from current time. */
   hours?: number;
   /** Number of minutes to count down from current time. */
@@ -103,9 +107,10 @@ function nearestGridLine(now: number, end: number, origin: number, interval: num
  * does not leave a fraction that roundUp turns into a second
  */
 function getDurationMs(hours: number, minutes: number, seconds: number) {
-  const h = Math.max(0, hours);
-  const m = Math.max(0, minutes);
-  const s = Math.max(0, seconds);
+  // A value that is not a finite number counts as zero
+  const h = Number.isFinite(hours) ? Math.max(0, hours) : 0;
+  const m = Number.isFinite(minutes) ? Math.max(0, minutes) : 0;
+  const s = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
   return h === 0 && m === 0 && s === 0
     ? 3_600_000
     : Math.round(h * 3_600_000 + m * 60_000 + s * 1000);
@@ -165,9 +170,12 @@ export function useClockCountDown({
   // Clamp updateFrequency to minimum 16ms, fallback to 1000ms for non-finite values
   const interval = Number.isFinite(updateFrequency) ? Math.max(16, updateFrequency) : 1000;
 
-  // What the countdown counts: the target as a timestamp, so a new Date for the same instant
-  // changes nothing, or the duration. A change of either starts a new run
-  const targetTime = targetDate ? dayjs(targetDate).tz(timezone).valueOf() : null;
+  // What the countdown counts: the target as a timestamp (NaN when invalid), so a new Date for
+  // the same instant changes nothing, or the duration. A change of either starts a new run
+  const targetTime =
+    targetDate !== undefined && targetDate !== null
+      ? dayjs(targetDate).tz(timezone).valueOf()
+      : null;
   const durationMs = getDurationMs(hours, minutes, seconds);
   const runKey = `${targetTime ?? `${durationMs}ms`}:${enabled}`;
 
@@ -227,6 +235,10 @@ export function useClockCountDown({
     const now = Date.now();
     const { targetTime: target } = latestRef.current;
     if (target !== null) {
+      if (Number.isNaN(target)) {
+        // An invalid target never runs
+        return;
+      }
       if (target <= now) {
         finish();
         return;
@@ -247,6 +259,12 @@ export function useClockCountDown({
   const initialise = (run: boolean) => {
     const { targetTime: target, durationMs: duration } = latestRef.current;
     setRunning(false);
+    if (Number.isNaN(target)) {
+      // An invalid target shows zero, and neither runs nor completes until it becomes valid
+      setCompleted(false);
+      show(0);
+      return;
+    }
     const startValue = target !== null ? target - Date.now() : duration;
     if (startValue <= 0) {
       finish();
