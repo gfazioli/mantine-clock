@@ -1266,4 +1266,61 @@ describe('useClockCountDown', () => {
     expect(result.current.isRunning).toBe(true);
     expect(result.current.totalMilliseconds).toBe(1000);
   });
+
+  // --- format and formatted (#57) ---
+
+  it('updates formatted on every tick, in step with the formatted fields', () => {
+    const pairs: Array<[string, string]> = [];
+    renderHook(() => {
+      const countdown = useClockCountDown({
+        hours: 1,
+        seconds: 2,
+        updateFrequency: 500,
+        padHours: true,
+        padMinutes: true,
+        padSeconds: true,
+      });
+      pairs.push([
+        countdown.formatted,
+        `${countdown.formattedHours}:${countdown.formattedMinutes}:${countdown.formattedSeconds}`,
+      ]);
+      return countdown;
+    });
+    advanceInSteps(500, 3000);
+
+    expect(pairs.map(([formatted]) => formatted)).toEqual(
+      expect.arrayContaining(['01:00:02', '01:00:01', '01:00:00', '00:59:59'])
+    );
+    pairs.forEach(([formatted, fields]) => expect(formatted).toBe(fields));
+  });
+
+  it('formats with a custom format, rolling hours into minutes', () => {
+    const { result } = renderHook(() => useClockCountDown({ minutes: 62, format: 'mm:ss' }));
+    expect(result.current.formatted).toBe('62:00');
+
+    advance(1000);
+    expect(result.current.formatted).toBe('61:59');
+  });
+
+  it('rounds formatted up with roundUp, as formattedSeconds', () => {
+    const { result } = renderHook(() =>
+      useClockCountDown({
+        targetDate: new Date(Date.now() + 3400),
+        roundUp: true,
+        padSeconds: true,
+        format: 'ss',
+      })
+    );
+    expect(result.current.formatted).toBe('04');
+    expect(result.current.formattedSeconds).toBe('04');
+  });
+
+  it('formats zero for an invalid date and after completion', () => {
+    const invalid = renderHook(() => useClockCountDown({ targetDate: 'not a date' }));
+    expect(invalid.result.current.formatted).toBe('00:00:00');
+
+    const { result } = renderHook(() => useClockCountDown({ seconds: 1 }));
+    advance(1000);
+    expect(result.current.formatted).toBe('00:00:00');
+  });
 });
