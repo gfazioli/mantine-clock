@@ -12,6 +12,14 @@ export type {
 } from './Clock';
 
 export { ClockDigital } from './ClockDigital';
+
+export { ClockCountdown } from './ClockCountdown';
+export type {
+  ClockCountdownCssVariables,
+  ClockCountdownFactory,
+  ClockCountdownProps,
+  ClockCountdownStylesNames,
+} from './ClockCountdown';
 export type {
   ClockDigitalCssVariables,
   ClockDigitalFactory,

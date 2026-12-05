@@ -13,8 +13,8 @@ export default function HomePage() {
       <DocsTabs
         docgen={docgen}
         componentPrefix="Clock"
-        componentsProps={['Clock', 'ClockDigital']}
-        componentsStyles={['Clock', 'ClockDigital']}
+        componentsProps={['Clock', 'ClockDigital', 'ClockCountdown']}
+        componentsStyles={['Clock', 'ClockDigital', 'ClockCountdown']}
         stylesApiData={STYLES_API_DATA}
       >
         <Docs />
