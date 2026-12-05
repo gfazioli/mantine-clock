@@ -121,9 +121,9 @@ export const hooksData = {
       },
       targetDate: {
         name: 'targetDate',
-        type: { name: 'Date | string' },
+        type: { name: 'Date | string | number' },
         description:
-          'Target date for the countdown (Date object or ISO string)',
+          'Target date for the countdown: a Date, a date string or a timestamp in milliseconds. An invalid date gives zero values, and the countdown neither runs nor completes until it becomes valid',
         required: false,
         defaultValue: null,
       },
@@ -768,7 +768,7 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><No /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Countdown to a target date" note="targetDate takes a Date or a date string in both, and the countdown starts by itself" /></Table.Td>
+      <Table.Td><Cap title="Countdown to a target date" note="targetDate takes a Date, a date string or a timestamp in milliseconds in both, and the countdown starts by itself" /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
@@ -818,8 +818,8 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Timestamp targets and invalid dates" note="Core's targetDate also takes a timestamp in milliseconds, and an invalid date gives 0, does not run and does not call onComplete — here targetDate is typed as a Date or a string, and an invalid date gives NaN for days, hours and totalMilliseconds, and a countdown that keeps running and never completes" /></Table.Td>
-      <Table.Td ta="center"><No /></Table.Td>
+      <Table.Td><Cap title="Timestamp targets and invalid dates" note="Both take a timestamp in milliseconds as targetDate. An invalid date gives 0, does not run and does not call the completion callback; it starts when the date becomes valid, and a running countdown whose date becomes invalid stops" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
