@@ -10,7 +10,6 @@ function Demo() {
   const newYear = useClockCountDown({
     enabled: false,
     targetDate: '2027-01-01T00:00:00Z',
-    timezone: 'UTC',
     padHours: true,
     padMinutes: true,
     padSeconds: true,
@@ -20,7 +19,6 @@ function Demo() {
   const halloween = useClockCountDown({
     enabled: false,
     targetDate: '2026-10-31T00:00:00Z',
-    timezone: 'Europe/Rome',
     padHours: true,
     padMinutes: true,
     padSeconds: true,
@@ -89,7 +87,6 @@ function Demo() {
   const newYear = useClockCountDown({
     enabled: false,
     targetDate: '2027-01-01T00:00:00Z',
-    timezone: 'UTC',
     padHours: true,
     padMinutes: true,
     padSeconds: true,
@@ -99,7 +96,6 @@ function Demo() {
   const halloween = useClockCountDown({
     enabled: false,
     targetDate: '2026-10-31T00:00:00Z',
-    timezone: 'Europe/Rome',
     padHours: true,
     padMinutes: true,
     padSeconds: true,
