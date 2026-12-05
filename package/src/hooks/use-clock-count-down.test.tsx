@@ -1189,6 +1189,64 @@ describe('useClockCountDown', () => {
     expect(measure(false)).toEqual(measure(true));
   });
 
+  it.each([true, false])(
+    'keeps the new run when onTick(0) calls reset, with enabled %s',
+    (enabled) => {
+      const calls: Array<number | 'completed'> = [];
+      const controls: { reset?: () => void } = {};
+      const { result } = renderHook(() =>
+        useClockCountDown({
+          seconds: 3,
+          enabled,
+          onTick: (ms) => {
+            calls.push(ms);
+            if (ms === 0) {
+              // A loop: the tick that reaches zero starts the countdown over
+              controls.reset?.();
+            }
+          },
+          onCountDownCompleted: () => calls.push('completed'),
+        })
+      );
+      controls.reset = result.current.reset;
+      if (!enabled) {
+        act(() => result.current.start());
+      }
+
+      advanceInSteps(1000, 3000);
+      // The reset replaced the run that reached zero, so that run does not complete
+      expect(calls).toEqual([2000, 1000, 0]);
+      expect(result.current.totalMilliseconds).toBe(3000);
+      expect(result.current.isCompleted).toBe(false);
+      expect(result.current.isRunning).toBe(enabled);
+
+      advance(1000);
+      expect(result.current.totalMilliseconds).toBe(enabled ? 2000 : 3000);
+    }
+  );
+
+  it('completes once when onTick(0) calls pause', () => {
+    const onCompleted = jest.fn();
+    const controls: { pause?: () => void } = {};
+    const { result } = renderHook(() =>
+      useClockCountDown({
+        seconds: 2,
+        onTick: (ms) => {
+          if (ms === 0) {
+            controls.pause?.();
+          }
+        },
+        onCountDownCompleted: onCompleted,
+      })
+    );
+    controls.pause = result.current.pause;
+
+    advanceInSteps(1000, 2000);
+    expect(onCompleted).toHaveBeenCalledTimes(1);
+    expect(result.current.isCompleted).toBe(true);
+    expect(result.current.totalMilliseconds).toBe(0);
+  });
+
   // --- start() runs a finished duration countdown again (#59) ---
 
   it('runs a finished duration countdown again on start with restartOnStart', () => {
