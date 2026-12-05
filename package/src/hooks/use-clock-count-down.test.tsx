@@ -637,7 +637,7 @@ describe('useClockCountDown', () => {
   it('reports a single snapped tick after a large clock jump', () => {
     const onCompleted = jest.fn();
     const { shown } = record(
-      { targetDate: Date.now() + 10_000, onCountDownCompleted: onCompleted } as any,
+      { targetDate: Date.now() + 10_000, onCountDownCompleted: onCompleted },
       (countdown) => countdown.totalMilliseconds
     );
 
@@ -931,5 +931,109 @@ describe('useClockCountDown', () => {
       return countdown;
     });
     expect(renders.slice(0, 2)).toEqual([0, 30_000]);
+  });
+
+  // --- Timestamp targets and invalid dates (#58) ---
+
+  it('counts down to a timestamp and completes', () => {
+    const onCompleted = jest.fn();
+    const targetDate = Date.now() + 5000;
+    const { result } = renderHook(() =>
+      useClockCountDown({ targetDate, onCountDownCompleted: onCompleted })
+    );
+    expect(result.current.totalMilliseconds).toBe(5000);
+    expect(result.current.isRunning).toBe(true);
+
+    advanceInSteps(1000, 5000);
+    expect(result.current.isCompleted).toBe(true);
+    expect(onCompleted).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives zero values for an invalid date, and neither runs nor completes', () => {
+    const onCompleted = jest.fn();
+    const { result } = renderHook(() =>
+      useClockCountDown({
+        targetDate: 'not a date',
+        padDays: true,
+        padHours: true,
+        onCountDownCompleted: onCompleted,
+      })
+    );
+    const zeros = (countdown: Countdown) => ({
+      numbers: [
+        countdown.days,
+        countdown.hours,
+        countdown.minutes,
+        countdown.seconds,
+        countdown.milliseconds,
+        countdown.totalMilliseconds,
+      ],
+      strings: [
+        countdown.formattedDays,
+        countdown.formattedHours,
+        countdown.formattedMinutes,
+        countdown.formattedSeconds,
+      ],
+      isRunning: countdown.isRunning,
+      isCompleted: countdown.isCompleted,
+    });
+    const expected = {
+      numbers: [0, 0, 0, 0, 0, 0],
+      strings: ['00', '00', '0', '0'],
+      isRunning: false,
+      isCompleted: false,
+    };
+    expect(zeros(result.current)).toEqual(expected);
+
+    act(() => result.current.start());
+    act(() => result.current.resume());
+    advance(10_000);
+    expect(zeros(result.current)).toEqual(expected);
+    expect(onCompleted).not.toHaveBeenCalled();
+  });
+
+  it('starts when an invalid date becomes valid', () => {
+    const onCompleted = jest.fn();
+    const { result, rerender } = renderHook(
+      ({ targetDate }: { targetDate: Date | string }) =>
+        useClockCountDown({ targetDate, onCountDownCompleted: onCompleted }),
+      { initialProps: { targetDate: 'not a date' } as { targetDate: Date | string } }
+    );
+    expect(result.current.isRunning).toBe(false);
+
+    rerender({ targetDate: new Date(Date.now() + 5000) });
+    expect(result.current.isRunning).toBe(true);
+    expect(result.current.totalMilliseconds).toBe(5000);
+
+    advance(1000);
+    expect(result.current.totalMilliseconds).toBe(4000);
+    expect(onCompleted).not.toHaveBeenCalled();
+  });
+
+  it('stops without completing when a running target becomes invalid', () => {
+    const onCompleted = jest.fn();
+    const { result, rerender } = renderHook(
+      ({ targetDate }: { targetDate: Date | string }) =>
+        useClockCountDown({ targetDate, onCountDownCompleted: onCompleted }),
+      { initialProps: { targetDate: new Date(Date.now() + 5000) } as { targetDate: Date | string } }
+    );
+    advance(1000);
+
+    rerender({ targetDate: 'not a date' });
+    expect(result.current.totalMilliseconds).toBe(0);
+    expect(result.current.isRunning).toBe(false);
+    expect(result.current.isCompleted).toBe(false);
+
+    advance(10_000);
+    expect(onCompleted).not.toHaveBeenCalled();
+  });
+
+  it('counts a duration that is not a finite number as zero', () => {
+    const { result } = renderHook(() => useClockCountDown({ hours: Number.NaN, seconds: 5 }));
+    expect(result.current.totalMilliseconds).toBe(5000);
+
+    advance(1000);
+    expect(result.current.totalMilliseconds).toBe(4000);
+    expect(jest.getTimerCount()).toBe(1);
   });
 });
