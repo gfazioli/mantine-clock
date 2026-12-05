@@ -1036,4 +1036,87 @@ describe('useClockCountDown', () => {
     expect(result.current.totalMilliseconds).toBe(4000);
     expect(jest.getTimerCount()).toBe(1);
   });
+
+  // --- enabled pauses and resumes (#63) ---
+
+  it('pauses when enabled turns false and resumes when it turns true', () => {
+    const { result, rerender } = renderHook(
+      ({ enabled }: { enabled: boolean }) => useClockCountDown({ seconds: 10, enabled }),
+      { initialProps: { enabled: true } }
+    );
+    advance(3000);
+    expect(result.current.totalMilliseconds).toBe(7000);
+
+    rerender({ enabled: false });
+    expect(result.current.totalMilliseconds).toBe(7000);
+    expect(result.current.isRunning).toBe(false);
+
+    advance(2000);
+    expect(result.current.totalMilliseconds).toBe(7000);
+
+    rerender({ enabled: true });
+    expect(result.current.isRunning).toBe(true);
+    advance(1000);
+    expect(result.current.totalMilliseconds).toBe(6000);
+  });
+
+  it('starts when enabled turns true after a mount with enabled false', () => {
+    const { result, rerender } = renderHook(
+      ({ enabled }: { enabled: boolean }) => useClockCountDown({ seconds: 10, enabled }),
+      { initialProps: { enabled: false } }
+    );
+    advance(2000);
+    expect(result.current.totalMilliseconds).toBe(10_000);
+
+    rerender({ enabled: true });
+    advance(1000);
+    expect(result.current.totalMilliseconds).toBe(9000);
+  });
+
+  it('resets to a stopped countdown when enabled is false now', () => {
+    const { result, rerender } = renderHook(
+      ({ enabled }: { enabled: boolean }) => useClockCountDown({ seconds: 10, enabled }),
+      { initialProps: { enabled: true } }
+    );
+    advance(3000);
+    rerender({ enabled: false });
+
+    act(() => result.current.reset());
+    expect(result.current.totalMilliseconds).toBe(10_000);
+    expect(result.current.isRunning).toBe(false);
+  });
+
+  it('resets to a running countdown when enabled is true now', () => {
+    const { result, rerender } = renderHook(
+      ({ enabled }: { enabled: boolean }) => useClockCountDown({ seconds: 10, enabled }),
+      { initialProps: { enabled: false } }
+    );
+    rerender({ enabled: true });
+    advance(3000);
+
+    act(() => result.current.reset());
+    expect(result.current.totalMilliseconds).toBe(10_000);
+    expect(result.current.isRunning).toBe(true);
+  });
+
+  it('stops and resumes updates against the same target when enabled toggles', () => {
+    const targetDate = new Date(Date.now() + 10_000);
+    const { result, rerender } = renderHook(
+      ({ enabled }: { enabled: boolean }) => useClockCountDown({ targetDate, enabled }),
+      { initialProps: { enabled: true } }
+    );
+    advance(2000);
+    rerender({ enabled: false });
+    expect(result.current.isRunning).toBe(false);
+    expect(result.current.totalMilliseconds).toBe(8000);
+
+    advance(3000);
+    expect(result.current.totalMilliseconds).toBe(8000);
+
+    rerender({ enabled: true });
+    expect(result.current.isRunning).toBe(true);
+    expect(result.current.totalMilliseconds).toBe(5000);
+    advance(1000);
+    expect(result.current.totalMilliseconds).toBe(4000);
+  });
 });

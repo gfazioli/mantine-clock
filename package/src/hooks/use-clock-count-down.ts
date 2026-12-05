@@ -13,7 +13,10 @@ dayjs.extend(duration);
  * Options for configuring the `useClockCountDown` hook.
  */
 export interface UseClockCountDownOptions {
-  /** Whether the countdown is active and updating. */
+  /**
+   * Whether the countdown runs. At mount, `true` starts it at once and `false` waits for
+   * `start()`; after mount, changing it pauses and resumes the countdown, which keeps its place.
+   */
   enabled?: boolean;
   /** The timezone to use for the countdown calculations. */
   timezone?: string;
@@ -177,7 +180,7 @@ export function useClockCountDown({
       ? dayjs(targetDate).tz(timezone).valueOf()
       : null;
   const durationMs = getDurationMs(hours, minutes, seconds);
-  const runKey = `${targetTime ?? `${durationMs}ms`}:${enabled}`;
+  const runKey = String(targetTime ?? `${durationMs}ms`);
 
   // A duration needs no clock, so the server and the first client render already show it; the
   // time left until a target is set before the first paint, by the effect below
@@ -196,7 +199,7 @@ export function useClockCountDown({
   // Grid origin while running: the target in target mode, the (re)start in duration mode
   const originRef = useRef(0);
   const runKeyRef = useRef<string | null>(null); // The key of the current run
-  const initialEnabledRef = useRef(enabled);
+  const enabledRef = useRef(enabled); // The enabled value last applied
   const latestRef = useRef({ targetTime, durationMs, enabled, onCountDownCompleted });
   latestRef.current = { targetTime, durationMs, enabled, onCountDownCompleted };
 
@@ -255,9 +258,9 @@ export function useClockCountDown({
   };
 
   // Back to the start of the run: the full duration or the time left until the target, running
-  // when `run` is true. A target already in the past completes at once (A8)
-  const initialise = (run: boolean) => {
-    const { targetTime: target, durationMs: duration } = latestRef.current;
+  // when enabled. A target already in the past completes at once (A8)
+  const initialise = () => {
+    const { targetTime: target, durationMs: duration, enabled: run } = latestRef.current;
     setRunning(false);
     if (Number.isNaN(target)) {
       // An invalid target shows zero, and neither runs nor completes until it becomes valid
@@ -277,16 +280,16 @@ export function useClockCountDown({
     }
   };
 
-  // A new run on mount and when the target, the duration or enabled changes, before the browser
-  // paints. The key outlives React Activity hiding and showing the component, so a run shown
-  // again keeps its place
+  // A new run on mount and when the target or the duration changes, before the browser paints.
+  // The key outlives React Activity hiding and showing the component, so a run shown again keeps
+  // its place
   useIsomorphicEffect(() => {
     if (runKeyRef.current === runKey) {
       return;
     }
     runKeyRef.current = runKey;
     completedRef.current = false;
-    initialise(enabled);
+    initialise();
   }, [runKey]);
 
   // Timer logic: one setTimeout per tick, on a grid of whole intervals. Target mode counts whole
@@ -353,8 +356,21 @@ export function useClockCountDown({
     begin();
   }, []);
 
-  // Restore the enabled state the countdown was mounted with
-  const reset = useCallback(() => initialise(initialEnabledRef.current), []);
+  // Back to the start, running when enabled is true now
+  const reset = useCallback(() => initialise(), []);
+
+  // After mount, enabled pauses and resumes the run, which keeps its place
+  useIsomorphicEffect(() => {
+    if (enabledRef.current === enabled) {
+      return;
+    }
+    enabledRef.current = enabled;
+    if (enabled) {
+      resume();
+    } else {
+      pause();
+    }
+  }, [enabled]);
 
   // Calculate time components from remaining time, rounded up to a whole second with roundUp
   const dur = dayjs.duration(roundUp ? Math.ceil(remainingTime / 1000) * 1000 : remainingTime);
