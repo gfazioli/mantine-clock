@@ -828,8 +828,8 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Time left in the server HTML and on the first paint" note="Stat.Countdown renders an estimate on the server; useCountdown renders 0 there in targetDate mode (countStart in countStart mode) and sets the value before the first paint in the browser — here every value is 0 until the component has mounted, and isCompleted reads true for one render right after mount" /></Table.Td>
-      <Table.Td ta="center"><No /></Table.Td>
+      <Table.Td><Cap title="Time left in the server HTML and on the first paint" note="Both hooks render a duration on the server and 0 for a target, which needs the client's clock, then set the time left before the first paint in the browser; neither reports completion before the run has ended. Stat.Countdown renders an estimate of the time left until its target on the server" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>

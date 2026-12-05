@@ -1,3 +1,4 @@
+import { useIsomorphicEffect } from '@mantine/hooks';
 import dayjs from 'dayjs';
 import duration from 'dayjs/plugin/duration';
 import timezonePlugin from 'dayjs/plugin/timezone';
@@ -170,14 +171,17 @@ export function useClockCountDown({
   const durationMs = getDurationMs(hours, minutes, seconds);
   const runKey = `${targetTime ?? `${durationMs}ms`}:${enabled}`;
 
-  const [remainingTime, setRemainingTime] = useState(0);
+  // A duration needs no clock, so the server and the first client render already show it; the
+  // time left until a target is set before the first paint, by the effect below
+  const initialValue = targetTime !== null ? 0 : durationMs;
+  const [remainingTime, setRemainingTime] = useState(initialValue);
   const [isRunning, setIsRunning] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
   // Bumped by every (re)start, so the timer re-aligns its grid even when isRunning stays true
   const [runId, setRunId] = useState(0);
 
   // The run, kept in refs so the controls and the timer always read its current state
-  const remainingRef = useRef(0);
+  const remainingRef = useRef(initialValue);
   const runningRef = useRef(false);
   const completedRef = useRef(false); // The run has ended and its callback has fired
   const endRef = useRef(0); // End of the run while running
@@ -255,9 +259,10 @@ export function useClockCountDown({
     }
   };
 
-  // A new run on mount and when the target, the duration or enabled changes. The key outlives
-  // React Activity hiding and showing the component, so a run shown again keeps its place
-  useEffect(() => {
+  // A new run on mount and when the target, the duration or enabled changes, before the browser
+  // paints. The key outlives React Activity hiding and showing the component, so a run shown
+  // again keeps its place
+  useIsomorphicEffect(() => {
     if (runKeyRef.current === runKey) {
       return;
     }
