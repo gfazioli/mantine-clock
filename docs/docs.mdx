@@ -68,7 +68,8 @@ export const hooksData = {
       enabled: {
         name: 'enabled',
         type: { name: 'boolean' },
-        description: 'Whether the countdown is active and updating',
+        description:
+          'Whether the countdown runs. At mount, true starts it at once and false waits for start(); after mount, changing it pauses and resumes the countdown, which keeps its place',
         required: false,
         defaultValue: { value: 'true' },
       },
@@ -778,7 +779,7 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Start, pause, resume, reset and auto start" note="start, pause, resume, reset and isRunning here, running by default (enabled: true); start, stop, reset and running in core's hook, where autoStart is true for targetDate and false for countStart. reset starts again here when the countdown was enabled at mount, and stops in core. Stat.Countdown has no controls" /></Table.Td>
+      <Table.Td><Cap title="Start, pause, resume, reset and auto start" note="start, pause, resume, reset and isRunning here, running by default (enabled: true); start, stop, reset and running in core's hook, where autoStart is true for targetDate and false for countStart. reset starts again here when enabled is true, and stops in core; changing enabled after mount pauses and resumes. Stat.Countdown has no controls" /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
