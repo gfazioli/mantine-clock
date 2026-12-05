@@ -295,7 +295,7 @@ export function useClockCountDown({
   };
 
   // Back to the start of the run: the full duration or the time left until the target, running
-  // when enabled. A target already in the past completes at once (A8)
+  // when enabled. A target already in the past completes at once
   const initialise = () => {
     const { targetTime: target, durationMs: duration, enabled: run } = latestRef.current;
     setRunning(false);

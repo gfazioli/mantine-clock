@@ -28,7 +28,7 @@ export function formatCountDown(milliseconds: number, format: string, roundUp = 
     literals.push(literal.slice(1, -1));
     return '[]';
   });
-  const withFractions = result.includes('S');
+  const withFractions = hasFractionToken(format);
 
   if (roundUp && !withFractions) {
     left = Math.ceil(left / 1000) * 1000;
