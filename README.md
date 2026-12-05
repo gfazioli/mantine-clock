@@ -1,6 +1,6 @@
 # Mantine Clock Component
 
-<img alt="Mantine Clock" src="https://github.com/gfazioli/mantine-clock/blob/master/logo.jpeg" />
+<img alt="Mantine Clock" src="https://mantine-extensions.vercel.app/images/mantine-clock.jpeg" />
 
 <div align="center">
   
@@ -271,7 +271,3 @@ Open source thrives when those who benefit can give back—even a small monthly 
 Your help truly matters.
 
 💚 [Become a sponsor](https://github.com/sponsors/gfazioli?o=esc) today and help me keep this project reliable, up‑to‑date, and growing for everyone.
-
----
-  
-https://github.com/user-attachments/assets/727a8634-28ee-4279-80b1-dcf2cb7f5961
