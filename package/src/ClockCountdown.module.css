@@ -1,0 +1,9 @@
+.root {
+  display: inline-block;
+  font-size: var(--clock-countdown-size, 32px);
+  font-family: var(--clock-countdown-font-family, 'Menlo', 'Monaco', 'Courier New', monospace);
+  font-weight: 700;
+  color: var(--clock-countdown-color, var(--mantine-color-text));
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}

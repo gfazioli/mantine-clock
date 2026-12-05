@@ -33,3 +33,6 @@ export { customHands } from './Clock.demo.customHands';
 export { responsiveSize } from './Clock.demo.responsiveSize';
 export { digitalConfigurator } from './ClockDigital.demo.configurator';
 export { digitalStylesApi } from './ClockDigital.demo.stylesApi';
+export { countdownConfigurator } from './ClockCountdown.demo.configurator';
+export { countdownUsage } from './ClockCountdown.demo.usage';
+export { countdownStylesApi } from './ClockCountdown.demo.stylesApi';
