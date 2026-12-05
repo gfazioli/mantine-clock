@@ -1,5 +1,5 @@
 import { act, render, renderHook } from '@testing-library/react';
-import React, { Activity, useEffect } from 'react';
+import React, { Activity, startTransition, Suspense, use, useEffect, useState } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
 // The Node build: the browser one needs MessageChannel, which jsdom lacks
 import { renderToString } from 'react-dom/server.node';
@@ -1224,6 +1224,64 @@ describe('useClockCountDown', () => {
       expect(result.current.totalMilliseconds).toBe(enabled ? 2000 : 3000);
     }
   );
+
+  it('calls the callbacks of the committed render, not those of a transition that suspended', async () => {
+    // React schedules the transition from a microtask, which fake timers would hold back
+    jest.useFakeTimers({ doNotFake: ['queueMicrotask'] });
+    jest.setSystemTime(new Date('2024-06-15T12:00:00.000Z'));
+    const calls: string[] = [];
+    const never = new Promise<never>(() => {});
+    let update: (suspend: boolean) => void = () => {};
+
+    function Suspender({ suspend }: { suspend: boolean }) {
+      if (suspend) {
+        use(never);
+      }
+      return null;
+    }
+
+    // The render with suspend: true runs the hook, then suspends below it, so it never commits
+    function Probe({ suspend }: { suspend: boolean }) {
+      const from = suspend ? 'uncommitted' : 'committed';
+      useClockCountDown({
+        seconds: 3,
+        onTick: (ms) => calls.push(`${from} ${ms}`),
+        onCountDownCompleted: () => calls.push(`${from} completed`),
+      });
+      return <Suspender suspend={suspend} />;
+    }
+
+    function Harness() {
+      const [suspend, setSuspend] = useState(false);
+      update = setSuspend;
+      return (
+        <Suspense fallback={<span>loading</span>}>
+          <Probe suspend={suspend} />
+        </Suspense>
+      );
+    }
+
+    const view = render(<Harness />);
+    await act(async () => {
+      startTransition(() => update(true));
+    });
+    // Awaited, since each render tries the suspended transition again
+    for (let elapsed = 0; elapsed < 3000; elapsed += 1000) {
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+    }
+
+    expect(calls).toEqual([
+      'committed 2000',
+      'committed 1000',
+      'committed 0',
+      'committed completed',
+    ]);
+    // The transition is still suspended: the committed UI stays, without the fallback
+    expect(view.container.textContent).toBe('');
+    view.unmount();
+  });
 
   it('completes once when onTick(0) calls pause', () => {
     const onCompleted = jest.fn();

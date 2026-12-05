@@ -241,7 +241,12 @@ export function useClockCountDown({
     onTick,
   };
   const latestRef = useRef(latest);
-  latestRef.current = latest;
+  // Updated on commit, not during render: a render that never commits (a transition that
+  // suspends) must not hand its callbacks to the running timer. Declared before the effects
+  // below, which read it in the same commit
+  useIsomorphicEffect(() => {
+    latestRef.current = latest;
+  });
 
   // The functions below read and write the run through refs and state setters, so the version
   // created by any render behaves the same
