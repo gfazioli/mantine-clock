@@ -141,7 +141,7 @@ describe('useClockCountDown', () => {
     expect((result.current as any).month).toBeUndefined();
   });
 
-  it('has start as an alias of resume', () => {
+  it('returns the control functions', () => {
     const { result } = renderHook(() => useClockCountDown({ hours: 1 }));
     advanceToMounted();
 
@@ -1187,5 +1187,83 @@ describe('useClockCountDown', () => {
     };
 
     expect(measure(false)).toEqual(measure(true));
+  });
+
+  // --- start() runs a finished duration countdown again (#59) ---
+
+  it('runs a finished duration countdown again on start with restartOnStart', () => {
+    const onCompleted = jest.fn();
+    const { result } = renderHook(() =>
+      useClockCountDown({ seconds: 2, restartOnStart: true, onCountDownCompleted: onCompleted })
+    );
+    advance(2000);
+    expect(result.current.isCompleted).toBe(true);
+
+    act(() => result.current.start());
+    expect(result.current.isRunning).toBe(true);
+    expect(result.current.isCompleted).toBe(false);
+    expect(result.current.totalMilliseconds).toBe(2000);
+
+    advance(1000);
+    expect(result.current.totalMilliseconds).toBe(1000);
+    advance(1000);
+    expect(result.current.isCompleted).toBe(true);
+    expect(onCompleted).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps resume a no-op after completion with restartOnStart', () => {
+    const { result } = renderHook(() => useClockCountDown({ seconds: 2, restartOnStart: true }));
+    advance(2000);
+
+    act(() => result.current.resume());
+    expect(result.current.isCompleted).toBe(true);
+    expect(result.current.isRunning).toBe(false);
+    expect(result.current.totalMilliseconds).toBe(0);
+  });
+
+  it('keeps an expired target finished on start with restartOnStart', () => {
+    const onCompleted = jest.fn();
+    const targetDate = new Date(Date.now() - 1000);
+    const { result } = renderHook(() =>
+      useClockCountDown({ targetDate, restartOnStart: true, onCountDownCompleted: onCompleted })
+    );
+
+    act(() => result.current.start());
+    act(() => result.current.start());
+    expect(result.current.isCompleted).toBe(true);
+    expect(result.current.isRunning).toBe(false);
+    expect(onCompleted).toHaveBeenCalledTimes(1);
+  });
+
+  it('does nothing on start after completion without restartOnStart', () => {
+    const onCompleted = jest.fn();
+    const { result } = renderHook(() =>
+      useClockCountDown({ seconds: 2, onCountDownCompleted: onCompleted })
+    );
+    advance(2000);
+
+    act(() => result.current.start());
+    advance(3000);
+    expect(result.current.isCompleted).toBe(true);
+    expect(result.current.isRunning).toBe(false);
+    expect(result.current.totalMilliseconds).toBe(0);
+    expect(onCompleted).toHaveBeenCalledTimes(1);
+  });
+
+  it('loops when the completion callback calls start with restartOnStart', () => {
+    const onCompleted = jest.fn();
+    const { result } = renderHook(() =>
+      useClockCountDown({
+        seconds: 2,
+        restartOnStart: true,
+        onCountDownCompleted: () => onCompleted(),
+      })
+    );
+    onCompleted.mockImplementation(() => result.current.start());
+
+    advanceInSteps(1000, 5000);
+    expect(onCompleted).toHaveBeenCalledTimes(2);
+    expect(result.current.isRunning).toBe(true);
+    expect(result.current.totalMilliseconds).toBe(1000);
   });
 });
