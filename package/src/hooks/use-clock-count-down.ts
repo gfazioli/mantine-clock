@@ -47,7 +47,8 @@ export interface UseClockCountDownOptions {
   /**
    * Called on every tick with the time left in milliseconds, the value returned as
    * `totalMilliseconds`. The tick that reaches zero calls it with `0` before
-   * `onCountDownCompleted`. Not called on mount, while paused or after completion.
+   * `onCountDownCompleted`; a `reset()` called there starts a new run, and the run it replaces
+   * does not complete. Not called on mount, while paused or after completion.
    */
   onTick?: (totalMilliseconds: number) => void;
   /**
@@ -227,6 +228,8 @@ export function useClockCountDown({
   // Grid origin while running: the target in target mode, the (re)start in duration mode
   const originRef = useRef(0);
   const runKeyRef = useRef<string | null>(null); // The key of the current run
+  // Bumped by every start and reset, so a tick can tell that its run has been replaced
+  const runRef = useRef(0);
   const enabledRef = useRef(enabled); // The enabled value last applied
   // The latest options and callbacks: a new function on every render never restarts the timer
   const latest = {
@@ -290,6 +293,7 @@ export function useClockCountDown({
       endRef.current = now + remainingRef.current;
       originRef.current = now;
     }
+    runRef.current += 1;
     setRunning(true);
     setRunId((id) => id + 1);
   };
@@ -298,6 +302,7 @@ export function useClockCountDown({
   // when enabled. A target already in the past completes at once
   const initialise = () => {
     const { targetTime: target, durationMs: duration, enabled: run } = latestRef.current;
+    runRef.current += 1;
     setRunning(false);
     if (Number.isNaN(target)) {
       // An invalid target shows zero, and neither runs nor completes until it becomes valid
@@ -338,11 +343,13 @@ export function useClockCountDown({
 
     const end = endRef.current;
     const origin = originRef.current;
+    const run = runRef.current;
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    // Paused, restarted or reset since this timer started, by a control or by a callback
+    const replaced = () => !runningRef.current || runRef.current !== run;
 
     function tick() {
-      // Paused, or restarted, before React cleared this timer
-      if (!runningRef.current || endRef.current !== end) {
+      if (replaced()) {
         return;
       }
       const now = Date.now();
@@ -354,8 +361,9 @@ export function useClockCountDown({
         timeoutId = setTimeout(tick, Math.max(1, Math.min(end, line + interval) - now));
       }
       latestRef.current.onTick?.(remaining);
-      if (remaining <= 0) {
-        // The tick that completes stops the timer
+      // The tick that completes stops the timer, unless onTick has already replaced the run:
+      // a reset() there starts a new run, which this tick must not end
+      if (remaining <= 0 && !replaced()) {
         finish();
       }
     }

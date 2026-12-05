@@ -165,7 +165,7 @@ export const hooksData = {
         name: 'onTick',
         type: { name: '(totalMilliseconds: number) => void' },
         description:
-          'Called on every tick with the time left in milliseconds, the value returned as totalMilliseconds. The tick that reaches zero calls it with 0 before onCountDownCompleted. Not called on mount, while paused or after completion. A new function on every render does not restart the timer',
+          'Called on every tick with the time left in milliseconds, the value returned as totalMilliseconds. The tick that reaches zero calls it with 0 before onCountDownCompleted; a reset() called there starts a new run, and the run it replaces does not complete. Not called on mount, while paused or after completion. A new function on every render does not restart the timer',
         required: false,
         defaultValue: null,
       },
