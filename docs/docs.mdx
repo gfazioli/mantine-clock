@@ -833,8 +833,8 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Keeps its place inside React Activity" note="Hidden and shown again by React's Activity, core keeps the same end time, stays stopped if it was stopped and calls onComplete once — here a duration countdown starts again from the full duration when it is shown, a paused one starts again from the full duration (running, unless enabled is false), and a finished targetDate countdown calls onCountDownCompleted again" /></Table.Td>
-      <Table.Td ta="center"><No /></Table.Td>
+      <Table.Td><Cap title="Keeps its place inside React Activity" note="Hidden and shown again by React's Activity, both keep the same end time, stay paused when they were paused and call the completion callback once — here a running countdown also shows where it is as soon as it is shown again, where core waits for its next tick" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
   </Table.Tbody>

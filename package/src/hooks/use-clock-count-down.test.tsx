@@ -1,5 +1,31 @@
-import { act, renderHook } from '@testing-library/react';
-import { useClockCountDown } from './use-clock-count-down';
+import { act, render, renderHook } from '@testing-library/react';
+import React, { Activity } from 'react';
+import { useClockCountDown, type UseClockCountDownOptions } from './use-clock-count-down';
+
+type Countdown = ReturnType<typeof useClockCountDown>;
+
+// Renders the hook inside React's Activity, which keeps a hidden subtree's state but cleans up
+// its effects, and runs them again when the subtree is shown
+function renderInActivity(options: UseClockCountDownOptions) {
+  const result = { current: null as unknown as Countdown };
+
+  function Probe() {
+    result.current = useClockCountDown(options);
+    return null;
+  }
+
+  const view = (mode: 'visible' | 'hidden') => (
+    <Activity mode={mode}>
+      <Probe />
+    </Activity>
+  );
+  const utils = render(view('visible'));
+
+  return {
+    result,
+    setMode: (mode: 'visible' | 'hidden') => act(() => utils.rerender(view(mode))),
+  };
+}
 
 describe('useClockCountDown', () => {
   beforeEach(() => {
@@ -275,8 +301,6 @@ describe('useClockCountDown', () => {
   });
 
   // --- Ticks on a grid of whole intervals (#56) ---
-
-  type Countdown = ReturnType<typeof useClockCountDown>;
 
   // Renders the hook and records each new value it shows while running
   const record = (
@@ -575,5 +599,266 @@ describe('useClockCountDown', () => {
     advanceInSteps(250, 3000);
 
     expect(shown).toEqual([2, 1, 0]);
+  });
+
+  // --- One run model (#67): edge cases ported from Mantine 9.9's useCountdown ---
+
+  it('ignores repeated start calls while running', () => {
+    const { result } = renderHook(() => useClockCountDown({ seconds: 5, enabled: false }));
+
+    act(() => result.current.start());
+    advance(2000);
+    expect(result.current.totalMilliseconds).toBe(3000);
+
+    act(() => result.current.start());
+    advance(1000);
+    expect(result.current.totalMilliseconds).toBe(2000);
+  });
+
+  it('completes at once when the target moves into the past while running', () => {
+    const onCompleted = jest.fn();
+    const { result, rerender } = renderHook(
+      ({ targetDate }: { targetDate: Date }) =>
+        useClockCountDown({ targetDate, onCountDownCompleted: onCompleted }),
+      { initialProps: { targetDate: new Date(Date.now() + 5000) } }
+    );
+    expect(result.current.isRunning).toBe(true);
+
+    act(() => rerender({ targetDate: new Date(Date.now() - 1000) }));
+    expect(result.current.totalMilliseconds).toBe(0);
+    expect(result.current.isRunning).toBe(false);
+    expect(result.current.isCompleted).toBe(true);
+    expect(onCompleted).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a single snapped tick after a large clock jump', () => {
+    const onCompleted = jest.fn();
+    const { shown } = record(
+      { targetDate: Date.now() + 10_000, onCountDownCompleted: onCompleted } as any,
+      (countdown) => countdown.totalMilliseconds
+    );
+
+    const realNow = Date.now.bind(Date);
+    const nowSpy = jest.spyOn(Date, 'now').mockImplementation(() => realNow() + 6004);
+
+    advance(1000);
+    expect(shown).toEqual([10_000, 3000]);
+
+    advanceInSteps(1000, 3000);
+    expect(shown).toEqual([10_000, 3000, 2000, 1000]);
+    expect(onCompleted).toHaveBeenCalledTimes(1);
+    nowSpy.mockRestore();
+  });
+
+  it('clamps the last tick to the end of the countdown', () => {
+    const onCompleted = jest.fn();
+    const { shown, result } = record(
+      { seconds: 2.5, onCountDownCompleted: onCompleted },
+      (countdown) => countdown.totalMilliseconds
+    );
+
+    advanceInSteps(1000, 2000);
+    expect(result.current.totalMilliseconds).toBe(500);
+    expect(onCompleted).not.toHaveBeenCalled();
+
+    advance(500);
+    expect(result.current.totalMilliseconds).toBe(0);
+    expect(onCompleted).toHaveBeenCalledTimes(1);
+    expect(shown).toEqual([2500, 1500, 500]);
+  });
+
+  it('stops ticking and never completes after unmount', () => {
+    const onCompleted = jest.fn();
+    const { unmount } = renderHook(() =>
+      useClockCountDown({ seconds: 2, onCountDownCompleted: onCompleted })
+    );
+    advance(1000);
+
+    unmount();
+    advance(3000);
+    expect(onCompleted).not.toHaveBeenCalled();
+  });
+
+  it('keeps the same pause, resume, start and reset functions across ticks', () => {
+    const { result } = renderHook(() => useClockCountDown({ seconds: 5 }));
+    const first = result.current;
+
+    advance(2000);
+    expect(result.current.pause).toBe(first.pause);
+    expect(result.current.resume).toBe(first.resume);
+    expect(result.current.start).toBe(first.start);
+    expect(result.current.reset).toBe(first.reset);
+  });
+
+  // --- A Date created during render (#62) ---
+
+  it('pauses and starts a target created during render', () => {
+    const target = Date.now() + 10_000;
+    const { result } = renderHook(() => useClockCountDown({ targetDate: new Date(target) }));
+
+    advance(1000);
+    act(() => result.current.pause());
+    expect(result.current.isRunning).toBe(false);
+    expect(result.current.totalMilliseconds).toBe(9000);
+
+    advance(2000);
+    expect(result.current.isRunning).toBe(false);
+    expect(result.current.totalMilliseconds).toBe(9000);
+  });
+
+  it('starts a disabled target created during render', () => {
+    const target = Date.now() + 10_000;
+    const { result } = renderHook(() =>
+      useClockCountDown({ targetDate: new Date(target), enabled: false })
+    );
+
+    advance(3000);
+    act(() => result.current.start());
+    expect(result.current.isRunning).toBe(true);
+    expect(result.current.totalMilliseconds).toBe(7000);
+
+    advance(1000);
+    expect(result.current.totalMilliseconds).toBe(6000);
+  });
+
+  it('creates its timer and renders as often with a Date created during render as with a stable one', () => {
+    const target = Date.now() + 10_000;
+    const stable = new Date(target);
+
+    const measure = (getTarget: () => Date) => {
+      jest.setSystemTime(new Date('2024-06-15T12:00:00.000Z'));
+      const timeoutSpy = jest.spyOn(global, 'setTimeout');
+      const clearSpy = jest.spyOn(global, 'clearTimeout');
+      let renders = 0;
+      const { unmount } = renderHook(() => {
+        renders += 1;
+        return useClockCountDown({ targetDate: getTarget() });
+      });
+      advanceInSteps(1000, 3000);
+      const counts = {
+        renders,
+        timeouts: timeoutSpy.mock.calls.length,
+        clears: clearSpy.mock.calls.length,
+      };
+      unmount();
+      timeoutSpy.mockRestore();
+      clearSpy.mockRestore();
+      return counts;
+    };
+
+    const inline = measure(() => new Date(target));
+    const memoised = measure(() => stable);
+    expect(inline).toEqual(memoised);
+    expect(inline.clears).toBe(0);
+  });
+
+  it('calls the completion callback once for a past target created during render', () => {
+    const onCompleted = jest.fn();
+    const target = Date.now() - 1000;
+    const { rerender } = renderHook(() =>
+      useClockCountDown({ targetDate: new Date(target), onCountDownCompleted: onCompleted })
+    );
+    expect(onCompleted).toHaveBeenCalledTimes(1);
+
+    rerender();
+    rerender();
+    rerender();
+    expect(onCompleted).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts a new run when the target changes to another instant', () => {
+    const { result, rerender } = renderHook(
+      ({ targetDate }: { targetDate: Date }) => useClockCountDown({ targetDate }),
+      { initialProps: { targetDate: new Date(Date.now() + 10_000) } }
+    );
+    advance(2000);
+    act(() => result.current.pause());
+    expect(result.current.totalMilliseconds).toBe(8000);
+
+    rerender({ targetDate: new Date(Date.now() + 30_000) });
+    expect(result.current.isRunning).toBe(true);
+    expect(result.current.totalMilliseconds).toBe(30_000);
+  });
+
+  // --- React Activity (#61) ---
+
+  it('keeps the end of a running countdown when Activity shows it again', () => {
+    const view = renderInActivity({ seconds: 10 });
+
+    advance(2000);
+    view.setMode('hidden');
+    advance(2000);
+    view.setMode('visible');
+    expect(view.result.current.isRunning).toBe(true);
+
+    advance(1000);
+    expect(view.result.current.totalMilliseconds).toBe(5000);
+    expect(view.result.current.isRunning).toBe(true);
+  });
+
+  it('shows where a running countdown is as soon as Activity shows it again', () => {
+    const view = renderInActivity({ seconds: 10 });
+
+    advance(2000);
+    view.setMode('hidden');
+    advance(2000);
+    view.setMode('visible');
+    expect(view.result.current.totalMilliseconds).toBe(6000);
+  });
+
+  it('keeps a paused countdown paused when Activity shows it again', () => {
+    const view = renderInActivity({ seconds: 5 });
+
+    advance(2000);
+    act(() => view.result.current.pause());
+    expect(view.result.current.totalMilliseconds).toBe(3000);
+
+    view.setMode('hidden');
+    view.setMode('visible');
+    expect(view.result.current.isRunning).toBe(false);
+    expect(view.result.current.totalMilliseconds).toBe(3000);
+  });
+
+  it('keeps a finished countdown finished when Activity shows it again', () => {
+    const onCompleted = jest.fn();
+    const view = renderInActivity({ seconds: 2, onCountDownCompleted: onCompleted });
+
+    advance(2000);
+    expect(onCompleted).toHaveBeenCalledTimes(1);
+
+    view.setMode('hidden');
+    view.setMode('visible');
+    advance(3000);
+    expect(view.result.current.totalMilliseconds).toBe(0);
+    expect(view.result.current.isRunning).toBe(false);
+    expect(onCompleted).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls the callback of a finished target once when Activity shows it again', () => {
+    const onCompleted = jest.fn();
+    const view = renderInActivity({
+      targetDate: new Date(Date.now() + 2000),
+      onCountDownCompleted: onCompleted,
+    });
+
+    advance(2000);
+    expect(onCompleted).toHaveBeenCalledTimes(1);
+
+    view.setMode('hidden');
+    view.setMode('visible');
+    advance(1000);
+    expect(onCompleted).toHaveBeenCalledTimes(1);
+  });
+
+  it('completes once when its end passes while Activity hides it', () => {
+    const onCompleted = jest.fn();
+    const view = renderInActivity({ seconds: 2, onCountDownCompleted: onCompleted });
+
+    advance(1000);
+    view.setMode('hidden');
+    advance(3000);
+    view.setMode('visible');
+    expect(view.result.current.isCompleted).toBe(true);
+    expect(onCompleted).toHaveBeenCalledTimes(1);
   });
 });
