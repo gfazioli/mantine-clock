@@ -847,8 +847,8 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Format string and a ready-made display" note="Stat.Countdown takes a dayjs-style format (D, H, m, s, S, literals in square brackets, HH:mm:ss by default); a unit missing from the format rolls into the next smaller one shown, so mm:ss shows 62 minutes as 62:00. It adds label, icon, prefix and suffix" /></Table.Td>
-      <Table.Td ta="center"><No /></Table.Td>
+      <Table.Td><Cap title="Format string and a ready-made display" note="Both take a dayjs-style format (D, H, m, s, S, literals in square brackets, HH:mm:ss by default); a unit missing from the format rolls into the next smaller one shown, so mm:ss shows 62 minutes as 62:00. Here the hook returns it as formatted and Clock.Countdown displays it, from a date or a duration; core formats only in Stat.Countdown, which counts down to a date and adds label, icon, prefix and suffix" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
@@ -862,7 +862,7 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Time left in the server HTML and on the first paint" note="Both hooks render a duration on the server and 0 for a target, which needs the client's clock, then set the time left before the first paint in the browser; neither reports completion before the run has ended. Stat.Countdown renders an estimate of the time left until its target on the server" /></Table.Td>
+      <Table.Td><Cap title="Time left in the server HTML and on the first paint" note="Both hooks render a duration on the server and 0 for a target, which needs the client's clock, then set the time left before the first paint in the browser; neither reports completion before the run has ended. Clock.Countdown and Stat.Countdown render an estimate of the time left until a date on the server" /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
@@ -874,7 +874,7 @@ export const Cap = ({ title, note }) => (
   </Table.Tbody>
 </Table>
 
-**When to use which.** Reach for core `useCountdown` or `Stat.Countdown` for a text countdown in an app already on Mantine 9.9 or later. Reach for `useClockCountDown` to show the time left on a `Clock` face, to get zero-padded strings for each unit, or when the app is on Mantine 9.0 to 9.8.
+**When to use which.** Reach for core `useCountdown` or `Stat.Countdown` for a countdown in an app already on Mantine 9.9 or later that needs nothing else from this package, or for a `Stat` card with a label and an icon. Reach for `useClockCountDown` to show the time left on a `Clock` face, for zero-padded strings for each unit, for a text display of a duration with `Clock.Countdown`, or when the app is on Mantine 9.0 to 9.8.
 
 #### Rounding
 
@@ -936,3 +936,19 @@ The `Clock.Digital` compound component renders a digital clock display. It suppo
 ### Clock.Digital Styles API
 
 <Demo data={demos.digitalStylesApi} />
+
+## Clock.Countdown
+
+The `Clock.Countdown` compound component shows a countdown as text, in the `Clock.Digital` styles. It runs `useClockCountDown` with the options you pass: `targetDate`, or `hours`, `minutes` and `seconds`, plus `format`, `roundUp`, `onTick` and `onCountDownCompleted`. `running` pauses and resumes it. With a format that shows fractions of a second it updates about 30 times a second, unless you set `updateFrequency`.
+
+On the server, and before it mounts, a countdown to a date renders an estimate of the time left, since the server cannot know the browser's clock; the live value replaces it once mounted, without a hydration warning. A duration needs no clock and renders the same on both.
+
+<Demo data={demos.countdownConfigurator} />
+
+### Clock.Countdown Examples
+
+<Demo data={demos.countdownUsage} />
+
+### Clock.Countdown Styles API
+
+<Demo data={demos.countdownStylesApi} />
