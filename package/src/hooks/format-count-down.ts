@@ -5,12 +5,33 @@ const UNITS: Array<[token: string, milliseconds: number]> = [
   ['s', 1000],
 ];
 
-// Text in square brackets is kept as written
-const LITERAL = /\[[^\]]*\]/g;
+/**
+ * Splits out the text in square brackets, kept as written: the pattern has `[]` in its place.
+ * A scan with indexOf rather than a regular expression, so a format of many unclosed brackets
+ * takes linear time
+ */
+function parseFormat(format: string) {
+  const literals: string[] = [];
+  let pattern = '';
+  let index = 0;
+  while (index < format.length) {
+    const open = format.indexOf('[', index);
+    const close = open === -1 ? -1 : format.indexOf(']', open + 1);
+    if (close === -1) {
+      // No bracket closes after this point, so the rest is plain text
+      pattern += format.slice(index);
+      break;
+    }
+    pattern += `${format.slice(index, open)}[]`;
+    literals.push(format.slice(open + 1, close));
+    index = close + 1;
+  }
+  return { pattern, literals };
+}
 
 /** Whether a countdown format shows fractions of a second (`S`, `SS` or `SSS`). */
 export function hasFractionToken(format: string) {
-  return format.replace(LITERAL, '').includes('S');
+  return parseFormat(format).pattern.includes('S');
 }
 
 /**
@@ -23,12 +44,9 @@ export function hasFractionToken(format: string) {
  */
 export function formatCountDown(milliseconds: number, format: string, roundUp = false) {
   let left = Number.isFinite(milliseconds) ? Math.max(0, milliseconds) : 0;
-  const literals: string[] = [];
-  let result = format.replace(LITERAL, (literal) => {
-    literals.push(literal.slice(1, -1));
-    return '[]';
-  });
-  const withFractions = hasFractionToken(format);
+  const { pattern, literals } = parseFormat(format);
+  let result = pattern;
+  const withFractions = pattern.includes('S');
 
   if (roundUp && !withFractions) {
     left = Math.ceil(left / 1000) * 1000;

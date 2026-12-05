@@ -40,6 +40,19 @@ describe('formatCountDown', () => {
     expect(formatCountDown(-500, 'HH:mm:ss')).toBe('00:00:00');
     expect(formatCountDown(Number.NaN, 'HH:mm:ss')).toBe('00:00:00');
   });
+
+  it('keeps brackets that do not close, and nested opening brackets, as written', () => {
+    expect(formatCountDown(5000, '[ss ss')).toBe('[05 05');
+    expect(formatCountDown(5000, '[[ss] ss]')).toBe('[ss 05]');
+    expect(formatCountDown(5000, '[] ss')).toBe(' 05');
+  });
+
+  it('formats many unclosed brackets in linear time', () => {
+    // A regular expression for the literals backtracked from every bracket: quadratic time
+    const format = `${'['.repeat(200_000)}ss`;
+    expect(formatCountDown(5000, format)).toBe(`${'['.repeat(200_000)}05`);
+    expect(hasFractionToken(format)).toBe(false);
+  });
 });
 
 describe('hasFractionToken', () => {
