@@ -357,3 +357,17 @@ export function TickAnnouncements() {
     </Stack>
   );
 }
+
+export function RestartOnStart() {
+  const countdown = useClockCountDown({ seconds: 5, enabled: false, restartOnStart: true });
+
+  return (
+    <Stack gap="md">
+      <Title order={3}>restartOnStart: Start runs a finished countdown again</Title>
+      <CountdownDisplay countdown={countdown} title="5 seconds" />
+      <Button onClick={countdown.start} disabled={countdown.isRunning} w={200}>
+        Start
+      </Button>
+    </Stack>
+  );
+}
