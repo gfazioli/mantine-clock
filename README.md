@@ -118,38 +118,42 @@ function DigitalClock() {
 Create countdown timers with target dates or durations:
 
 ```tsx
-import { useClockCountDown } from '@gfazioli/mantine-clock';
+import { useState } from 'react';
+import { Clock, useClockCountDown } from '@gfazioli/mantine-clock';
 
-// Countdown to specific date
+// Countdown to a date, computed once so it is never in the past
 function EventCountdown() {
-  const { day, hours, minutes, seconds } = useClockCountDown({
-    targetDate: new Date('2024-12-31T23:59:59'),
-    onCountDownCompleted: () => alert('Happy New Year!')
+  const [newYear] = useState(() => new Date(new Date().getFullYear() + 1, 0, 1));
+  const { days, formattedHours, formattedMinutes, formattedSeconds } = useClockCountDown({
+    targetDate: newYear,
+    onCountDownCompleted: () => console.log('Happy New Year!'),
   });
 
   return (
     <div>
-      Time remaining: {day}d {hours}h {minutes}m {seconds}s
+      Time remaining: {days}d {formattedHours}:{formattedMinutes}:{formattedSeconds}
     </div>
   );
 }
 
-// Countdown from duration
+// Countdown from a duration, as text in a format of your choice
 function TimerCountdown() {
-  const { minutes, seconds, isRunning } = useClockCountDown({
+  const { formatted } = useClockCountDown({
     minutes: 25, // 25-minute Pomodoro timer
-    onCountDownCompleted: () => console.log('Break time!')
+    format: 'mm:ss',
+    onCountDownCompleted: () => console.log('Break time!'),
   });
 
-  return (
-    <div>
-      Pomodoro: {minutes}:{seconds}
-    </div>
-  );
+  return <div>Pomodoro: {formatted}</div>;
+}
+
+// A ready-made display: Clock.Countdown runs the hook and shows the formatted time left
+function LaunchCountdown() {
+  return <Clock.Countdown hours={2} format="H[h] mm[m] ss[s]" size="xl" />;
 }
 ```
 
-Ticks land on whole intervals of `updateFrequency` (1 second by default), so a 5 second countdown reads 5, 4, 3, 2, 1 and reaches 0 when it completes. When the time left falls between whole seconds, the units round down; pass `roundUp: true` to round them up instead, so the display shows 0 only on completion.
+`targetDate` takes a `Date`, a date string or a timestamp in milliseconds. Ticks land on whole intervals of `updateFrequency` (1 second by default), so a 5 second countdown reads 5, 4, 3, 2, 1 and reaches 0 when it completes. When the time left falls between whole seconds, the units round down; pass `roundUp: true` to round them up instead, so the display shows 0 only on completion. `onTick` receives the time left in milliseconds on every tick, and `restartOnStart: true` lets `start()` run a finished duration again.
 
 ### Styling and Theming
 
@@ -245,7 +249,8 @@ function ControllableCountdown() {
 - **Sector Arcs**: Visual arcs aligned to seconds, minutes, and hours hands
 - **Custom Hand Rendering**: Full control via render props for hour, minute, and second hands
 - **Mount Animation**: Entrance animation from 12:00 to current time
-- **Countdown Timer**: `useClockCountDown` hook with target dates, durations, and completion callbacks
+- **Countdown Timer**: `useClockCountDown` hook with target dates, durations, a format string, tick and completion callbacks, and start/pause/resume/reset controls
+- **Clock.Countdown**: Compound component that shows a countdown as text, in any format, with a server-rendered estimate for target dates
 - **Customizable Styling**: Full control over appearance via Styles API and CSS variables
 - **TypeScript Support**: Complete type definitions for better developer experience
 - **Accessibility**: Built with WCAG compliance and screen reader support
