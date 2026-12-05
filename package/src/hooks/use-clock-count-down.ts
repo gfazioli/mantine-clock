@@ -1,12 +1,8 @@
 import { useIsomorphicEffect } from '@mantine/hooks';
 import dayjs from 'dayjs';
 import duration from 'dayjs/plugin/duration';
-import timezonePlugin from 'dayjs/plugin/timezone';
-import utc from 'dayjs/plugin/utc';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-dayjs.extend(utc);
-dayjs.extend(timezonePlugin);
 dayjs.extend(duration);
 
 /**
@@ -18,7 +14,10 @@ export interface UseClockCountDownOptions {
    * `start()`; after mount, changing it pauses and resumes the countdown, which keeps its place.
    */
   enabled?: boolean;
-  /** The timezone to use for the countdown calculations. */
+  /**
+   * @deprecated Has no effect: a target is the same instant and a duration the same length in
+   * every timezone. A date string without an offset is read in the runtime's local timezone.
+   */
   timezone?: string;
   /** The frequency (in milliseconds) at which the countdown updates. Minimum 16ms. */
   updateFrequency?: number;
@@ -124,8 +123,8 @@ function getDurationMs(hours: number, minutes: number, seconds: number) {
  *
  * This hook allows you to create a countdown timer to a specific date or time duration.
  * You can specify either a target date or a duration (hours, minutes, seconds) from the current time.
- * The hook returns an object containing detailed countdown information and supports timezone
- * and update frequency options.
+ * The hook returns an object containing detailed countdown information and supports update
+ * frequency and rounding options.
  *
  * @param {UseClockCountDownOptions} options - Configuration options for the countdown.
  * @returns {ClockCountDownData} An object containing the current countdown data.
@@ -134,7 +133,6 @@ function getDurationMs(hours: number, minutes: number, seconds: number) {
  * // Countdown to a specific date
  * const { hours, minutes, seconds, isCompleted } = useClockCountDown({
  *   targetDate: '2024-12-31T23:59:59Z',
- *   timezone: 'America/New_York',
  *   onCountDownCompleted: () => console.log('Happy New Year!'),
  * });
  *
@@ -157,7 +155,6 @@ function getDurationMs(hours: number, minutes: number, seconds: number) {
  */
 export function useClockCountDown({
   enabled = true,
-  timezone = 'UTC',
   updateFrequency = 1000,
   padSeconds = false,
   padMinutes = false,
@@ -176,9 +173,7 @@ export function useClockCountDown({
   // What the countdown counts: the target as a timestamp (NaN when invalid), so a new Date for
   // the same instant changes nothing, or the duration. A change of either starts a new run
   const targetTime =
-    targetDate !== undefined && targetDate !== null
-      ? dayjs(targetDate).tz(timezone).valueOf()
-      : null;
+    targetDate !== undefined && targetDate !== null ? dayjs(targetDate).valueOf() : null;
   const durationMs = getDurationMs(hours, minutes, seconds);
   const runKey = String(targetTime ?? `${durationMs}ms`);
 

@@ -1119,4 +1119,17 @@ describe('useClockCountDown', () => {
     advance(1000);
     expect(result.current.totalMilliseconds).toBe(4000);
   });
+
+  // --- timezone has no effect (#64) ---
+
+  it('ignores timezone, even an unknown one', () => {
+    const targetDate = '2024-06-15T13:00:00Z';
+    const values = ['UTC', 'Asia/Tokyo', 'America/New_York', 'Not/AZone'].map((timezone) => {
+      const { result, unmount } = renderHook(() => useClockCountDown({ targetDate, timezone }));
+      const value = result.current.totalMilliseconds;
+      unmount();
+      return value;
+    });
+    expect(values).toEqual([3_600_000, 3_600_000, 3_600_000, 3_600_000]);
+  });
 });

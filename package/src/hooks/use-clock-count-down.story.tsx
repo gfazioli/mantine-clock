@@ -163,7 +163,6 @@ export function SpecificDateCountdown() {
   const countdown = useClockCountDown({
     enabled: false, // Start paused to let user control
     targetDate: endOfDay,
-    timezone: 'UTC',
     padHours: true,
     padMinutes: true,
     padSeconds: true,
