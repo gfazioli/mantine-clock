@@ -98,6 +98,7 @@ export const ClockCountdown = factory<ClockCountdownFactory>((_props) => {
     styles,
     unstyled,
     vars,
+    attributes,
     className,
     ...others
   } = props;
@@ -112,6 +113,7 @@ export const ClockCountdown = factory<ClockCountdownFactory>((_props) => {
     styles,
     unstyled,
     vars,
+    attributes,
     varsResolver: countdownVarsResolver,
   });
 
