@@ -159,9 +159,10 @@ function getDurationMs(hours: number, minutes: number, seconds: number) {
  * @returns {ClockCountDownData} An object containing the current countdown data.
  *
  * @example
- * // Countdown to a specific date
- * const { hours, minutes, seconds, isCompleted } = useClockCountDown({
- *   targetDate: '2024-12-31T23:59:59Z',
+ * // Countdown to next 1 January, computed once so the target is never in the past
+ * const [newYear] = useState(() => new Date(new Date().getFullYear() + 1, 0, 1));
+ * const { days, hours, minutes, seconds, isCompleted } = useClockCountDown({
+ *   targetDate: newYear,
  *   onCountDownCompleted: () => console.log('Happy New Year!'),
  * });
  *
