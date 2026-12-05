@@ -76,9 +76,10 @@ export const hooksData = {
       timezone: {
         name: 'timezone',
         type: { name: 'string' },
-        description: 'The timezone to use for countdown calculations',
+        description:
+          'Deprecated, has no effect: a target is the same instant and a duration the same length in every timezone. A date string without an offset is read in the local timezone of the browser',
         required: false,
-        defaultValue: { value: "'UTC'" },
+        defaultValue: null,
       },
       updateFrequency: {
         name: 'updateFrequency',
