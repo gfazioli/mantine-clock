@@ -144,6 +144,15 @@ describe('ClockCountdown', () => {
     expect(root.style.getPropertyValue('--clock-countdown-font-family')).toBe('serif');
   });
 
+  it('passes the attributes prop to its element through the Styles API', () => {
+    const { container } = render(
+      <ClockCountdown seconds={5} attributes={{ root: { 'data-test': 'countdown' } }} />
+    );
+    const root = container.querySelector('.mantine-ClockCountdown-root');
+    expect(root).toHaveAttribute('data-test', 'countdown');
+    expect(root).not.toHaveAttribute('attributes');
+  });
+
   it('is accessible as Clock.Countdown compound', () => {
     const { container } = render(<Clock.Countdown seconds={5} />);
     expect(text(container)).toBe('00:00:05');
