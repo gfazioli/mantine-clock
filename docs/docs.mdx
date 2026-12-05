@@ -177,6 +177,14 @@ export const hooksData = {
         required: false,
         defaultValue: { value: 'false' },
       },
+      restartOnStart: {
+        name: 'restartOnStart',
+        type: { name: 'boolean' },
+        description:
+          'With true, start() on a finished duration countdown runs it again from the configured duration, and the completion callback fires again at the new end. resume() still does nothing once finished, and a target already past stays finished',
+        required: false,
+        defaultValue: { value: 'false' },
+      },
     },
   },
   useClockReturns: {
@@ -413,7 +421,7 @@ export const hooksData = {
         name: 'start',
         type: { name: 'function' },
         description:
-          'Function to start the countdown (alias for resume)',
+          'Function to start the countdown, or resume it from where it stopped. With restartOnStart, it runs a finished duration countdown again from the configured duration',
         required: true,
         defaultValue: null,
       },
@@ -833,8 +841,8 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Run again with start after it finishes" note="In countStart mode, start after 0 runs again from countStart — here a finished duration countdown runs again with reset (then start, when enabled is false)" /></Table.Td>
-      <Table.Td ta="center"><No /></Table.Td>
+      <Table.Td><Cap title="Run again with start after it finishes" note="start on a finished duration countdown runs it again from the full duration, and on an expired target does nothing and does not call the completion callback again. Opt-in here with restartOnStart (start does nothing after completion by default); the default in core's countStart mode" /></Table.Td>
+      <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>

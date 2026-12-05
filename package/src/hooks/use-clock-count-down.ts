@@ -55,6 +55,12 @@ export interface UseClockCountDownOptions {
    * `totalMilliseconds` and `milliseconds` stay exact. Rounds down when `false`.
    */
   roundUp?: boolean;
+  /**
+   * With `true`, `start()` on a finished duration countdown runs it again from the configured
+   * duration, and its completion callback fires again at the new end. `resume()` still does
+   * nothing once finished, and a target already past stays finished.
+   */
+  restartOnStart?: boolean;
 }
 
 /**
@@ -89,7 +95,10 @@ export interface ClockCountDownData {
   pause: () => void;
   /** Resume the countdown from current position */
   resume: () => void;
-  /** Start the countdown (alias for resume) */
+  /**
+   * Start the countdown, or resume it from where it stopped. With `restartOnStart`, run a finished
+   * duration countdown again from the configured duration
+   */
   start: () => void;
   /** Reset the countdown to initial values */
   reset: () => void;
@@ -173,6 +182,7 @@ export function useClockCountDown({
   onCountDownCompleted,
   onTick,
   roundUp = false,
+  restartOnStart = false,
 }: UseClockCountDownOptions): ClockCountDownData {
   // Clamp updateFrequency to minimum 16ms, fallback to 1000ms for non-finite values
   const interval = Number.isFinite(updateFrequency) ? Math.max(16, updateFrequency) : 1000;
@@ -203,8 +213,16 @@ export function useClockCountDown({
   const runKeyRef = useRef<string | null>(null); // The key of the current run
   const enabledRef = useRef(enabled); // The enabled value last applied
   // The latest options and callbacks: a new function on every render never restarts the timer
-  const latestRef = useRef({ targetTime, durationMs, enabled, onCountDownCompleted, onTick });
-  latestRef.current = { targetTime, durationMs, enabled, onCountDownCompleted, onTick };
+  const latest = {
+    targetTime,
+    durationMs,
+    enabled,
+    restartOnStart,
+    onCountDownCompleted,
+    onTick,
+  };
+  const latestRef = useRef(latest);
+  latestRef.current = latest;
 
   // The functions below read and write the run through refs and state setters, so the version
   // created by any render behaves the same
@@ -362,6 +380,16 @@ export function useClockCountDown({
     begin();
   }, []);
 
+  const start = useCallback(() => {
+    const { restartOnStart: restart, targetTime: target, durationMs: duration } = latestRef.current;
+    if (restart && completedRef.current && target === null) {
+      // A new run of a finished duration countdown, which may be asked for by its own callback
+      setCompleted(false);
+      show(duration);
+    }
+    resume();
+  }, []);
+
   // Back to the start, running when enabled is true now
   const reset = useCallback(() => initialise(), []);
 
@@ -414,7 +442,7 @@ export function useClockCountDown({
     formattedSeconds,
     pause,
     resume,
-    start: resume,
+    start,
     reset,
   };
 }
