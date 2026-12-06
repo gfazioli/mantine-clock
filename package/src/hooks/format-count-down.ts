@@ -63,7 +63,8 @@ export function formatCountDown(milliseconds: number, format: string, roundUp = 
   }
 
   if (withFractions) {
-    const fraction = Math.floor(left) % 1000;
+    // Less than a second when the format shows seconds; otherwise the units left out roll in
+    const fraction = Math.floor(left);
     result = result.replace(/S+/g, (run) => {
       const digits = Math.min(run.length, 3);
       return String(Math.floor(fraction / 10 ** (3 - digits))).padStart(run.length, '0');
