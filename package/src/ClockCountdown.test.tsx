@@ -137,6 +137,15 @@ describe('ClockCountdown', () => {
     );
   });
 
+  it('takes the native props of its div', () => {
+    const onClick = jest.fn();
+    const { container } = render(<ClockCountdown seconds={5} id="launch" onClick={onClick} />);
+    const root = container.querySelector('.mantine-ClockCountdown-root') as HTMLElement;
+    expect(root).toHaveAttribute('id', 'launch');
+    root.click();
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
   it('sets its CSS variables', () => {
     const { container } = render(<ClockCountdown seconds={5} color="red" fontFamily="serif" />);
     const root = container.querySelector('.mantine-ClockCountdown-root') as HTMLElement;
