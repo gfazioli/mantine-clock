@@ -26,6 +26,12 @@ describe('formatCountDown', () => {
     expect(formatCountDown(1234, 'ss.SSS')).toBe('01.234');
   });
 
+  it('rolls the seconds into the fractions when the format leaves them out', () => {
+    expect(formatCountDown(1234, 'SSS')).toBe('1234');
+    expect(formatCountDown(1234, 'SS')).toBe('123');
+    expect(formatCountDown(62_340, 'mm:SS')).toBe('01:234');
+  });
+
   it('rounds whole units down, or up to the next whole second with roundUp', () => {
     expect(formatCountDown(3400, 'ss')).toBe('03');
     expect(formatCountDown(3400, 'ss', true)).toBe('04');
