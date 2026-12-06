@@ -862,7 +862,7 @@ export const Cap = ({ title, note }) => (
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
     <Table.Tr>
-      <Table.Td><Cap title="Time left in the server HTML and on the first paint" note="Both hooks render a duration on the server and 0 for a target, which needs the client's clock, then set the time left before the first paint in the browser; neither reports completion before the run has ended. Clock.Countdown and Stat.Countdown render an estimate of the time left until a date on the server" /></Table.Td>
+      <Table.Td><Cap title="Time left in the server HTML and on the first paint" note="Both hooks render a duration on the server and 0 for a target, which needs the client's clock, then set the time left before the first paint in the browser. This hook never reports completion before the end: a late tick never rounds onto it. Core's can complete up to half an interval early, when the last tick before the end runs that late (a throttled tab). Clock.Countdown and Stat.Countdown render an estimate of the time left until a date on the server" /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
       <Table.Td ta="center"><Yes /></Table.Td>
     </Table.Tr>
@@ -893,7 +893,7 @@ const lap = useClockCountDown({ seconds: 10, format: 'ss.SS', updateFrequency: 5
 
 #### Callback on every tick
 
-`onTick` receives the time left in milliseconds on every tick, the same value the hook returns as `totalMilliseconds`, and `0` on the tick that completes, before `onCountDownCompleted`. Ticks land on whole intervals, so a milestone check such as `totalMilliseconds % 10_000 === 0` meets every tenth second exactly. This demo announces each one in an `aria-live` region, which screen readers read once, where the ticking value itself would be read on every change.
+`onTick` receives the time left in milliseconds on every tick, the same value the hook returns as `totalMilliseconds`, and `0` on the tick that completes, before `onCountDownCompleted`. Ticks land on whole intervals, but a tick that runs late, or a countdown resumed mid-second, can pass a milestone without landing on it, so a check such as `totalMilliseconds % 10_000 === 0` can miss one. Announce a milestone once the time left reaches it instead. This demo announces every tenth second that way, in an `aria-live` region, which screen readers read once, where the ticking value itself would be read on every change.
 
 <Demo data={demos.useClockCountDownOnTick} />
 

@@ -73,11 +73,7 @@ function Demo() {
 
       <Group gap="md" grow>
         <CountdownCard countdown={threeDays} title="In 3 days" emoji="⏳" />
-        <CountdownCard
-          countdown={january}
-          title={\`1 January \${newYear.getFullYear()}\`}
-          emoji="🎊"
-        />
+        <CountdownCard countdown={january} title="Next 1 January" emoji="🎊" />
       </Group>
     </Stack>
   );
@@ -149,11 +145,7 @@ function Demo() {
 
       <Group gap="md" grow>
         <CountdownCard countdown={threeDays} title="In 3 days" emoji="⏳" />
-        <CountdownCard
-          countdown={january}
-          title={`1 January ${newYear.getFullYear()}`}
-          emoji="🎊"
-        />
+        <CountdownCard countdown={january} title="Next 1 January" emoji="🎊" />
       </Group>
     </Stack>
   );
