@@ -47,7 +47,9 @@ interface ClockDigitalMediaVariablesProps {
   prefix?: string;
 }
 
-export function ClockDigitalMediaVariables({
+// Memoised: its props stay the same while the countdown or the clock ticks, so a tick does not
+// rebuild the same style tag
+export const ClockDigitalMediaVariables = React.memo(function ClockDigitalMediaVariables({
   size,
   gap,
   selector,
@@ -105,4 +107,4 @@ export function ClockDigitalMediaVariables({
   }));
 
   return <InlineStyles styles={baseStyles} media={media} selector={selector} />;
-}
+});
