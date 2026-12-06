@@ -1,25 +1,28 @@
 import { useClockCountDown } from '@gfazioli/mantine-clock';
 import { Button, Group, Stack, Text } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 const code = `
 import { useClockCountDown } from '@gfazioli/mantine-clock';
 import { Button, Group, Stack, Text } from '@mantine/core';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 function Demo() {
   const [announcement, setAnnouncement] = useState('');
+  // The next ten-second mark to announce. A tick that runs late, or a run resumed mid-second,
+  // can pass a mark without landing on it, so announce the mark once the time left reaches it
+  const nextMark = useRef(20_000);
 
   const countdown = useClockCountDown({
     seconds: 30,
     enabled: false,
     padMinutes: true,
     padSeconds: true,
-    // Ticks land on whole seconds, so every tenth one is exactly 20000, 10000…
     onTick: (totalMilliseconds) => {
-      if (totalMilliseconds > 0 && totalMilliseconds % 10_000 === 0) {
-        setAnnouncement(\`\${totalMilliseconds / 1000} seconds left\`);
+      if (totalMilliseconds > 0 && totalMilliseconds <= nextMark.current) {
+        setAnnouncement(\`\${Math.ceil(totalMilliseconds / 1000)} seconds left\`);
+        nextMark.current = Math.ceil(totalMilliseconds / 10_000) * 10_000 - 10_000;
       }
     },
     onCountDownCompleted: () => setAnnouncement("Time's up"),
@@ -42,6 +45,7 @@ function Demo() {
           variant="default"
           onClick={() => {
             setAnnouncement('');
+            nextMark.current = 20_000;
             countdown.reset();
           }}
         >
@@ -55,16 +59,19 @@ function Demo() {
 
 function Demo() {
   const [announcement, setAnnouncement] = useState('');
+  // The next ten-second mark to announce. A tick that runs late, or a run resumed mid-second,
+  // can pass a mark without landing on it, so announce the mark once the time left reaches it
+  const nextMark = useRef(20_000);
 
   const countdown = useClockCountDown({
     seconds: 30,
     enabled: false,
     padMinutes: true,
     padSeconds: true,
-    // Ticks land on whole seconds, so every tenth one is exactly 20000, 10000…
     onTick: (totalMilliseconds) => {
-      if (totalMilliseconds > 0 && totalMilliseconds % 10_000 === 0) {
-        setAnnouncement(`${totalMilliseconds / 1000} seconds left`);
+      if (totalMilliseconds > 0 && totalMilliseconds <= nextMark.current) {
+        setAnnouncement(`${Math.ceil(totalMilliseconds / 1000)} seconds left`);
+        nextMark.current = Math.ceil(totalMilliseconds / 10_000) * 10_000 - 10_000;
       }
     },
     onCountDownCompleted: () => setAnnouncement("Time's up"),
@@ -87,6 +94,7 @@ function Demo() {
           variant="default"
           onClick={() => {
             setAnnouncement('');
+            nextMark.current = 20_000;
             countdown.reset();
           }}
         >

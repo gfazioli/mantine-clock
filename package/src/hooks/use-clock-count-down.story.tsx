@@ -1,5 +1,5 @@
 import { Box, Button, Group, Paper, Stack, Text, Title } from '@mantine/core';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useClockCountDown } from './use-clock-count-down';
 
 export default {
@@ -336,12 +336,16 @@ export function Rounding() {
 
 export function TickAnnouncements() {
   const [announcements, setAnnouncements] = useState<string[]>([]);
+  // Announced once the time left reaches it, so a late tick or a resume mid-second cannot skip it
+  const nextMark = useRef(20_000);
   const countdown = useClockCountDown({
     seconds: 30,
     enabled: false,
     onTick: (totalMilliseconds) => {
-      if (totalMilliseconds > 0 && totalMilliseconds % 10_000 === 0) {
-        setAnnouncements((current) => [...current, `${totalMilliseconds / 1000} seconds left`]);
+      if (totalMilliseconds > 0 && totalMilliseconds <= nextMark.current) {
+        const left = Math.ceil(totalMilliseconds / 1000);
+        setAnnouncements((current) => [...current, `${left} seconds left`]);
+        nextMark.current = Math.ceil(totalMilliseconds / 10_000) * 10_000 - 10_000;
       }
     },
     onCountDownCompleted: () => setAnnouncements((current) => [...current, "Time's up"]),
@@ -350,7 +354,17 @@ export function TickAnnouncements() {
   return (
     <Stack gap="md">
       <Title order={3}>onTick: a milestone every ten seconds</Title>
-      <CountdownDisplay countdown={countdown} title="30 seconds" />
+      <CountdownDisplay
+        countdown={{
+          ...countdown,
+          reset: () => {
+            nextMark.current = 20_000;
+            setAnnouncements([]);
+            countdown.reset();
+          },
+        }}
+        title="30 seconds"
+      />
       <Text size="sm" aria-live="polite">
         {announcements.join(' · ') || 'No announcement yet'}
       </Text>
