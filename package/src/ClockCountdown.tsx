@@ -125,7 +125,7 @@ export const ClockCountdown = factory<ClockCountdownFactory>((_props) => {
   const countdownFormat = format ?? 'HH:mm:ss';
 
   const countdown = useClockCountDown({
-    enabled: running !== false,
+    enabled: running,
     targetDate,
     hours,
     minutes,
