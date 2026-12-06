@@ -2,6 +2,7 @@ import {
   Box,
   BoxProps,
   createVarsResolver,
+  ElementProps,
   Factory,
   factory,
   MantineColor,
@@ -31,6 +32,7 @@ export interface ClockCountdownProps
   extends
     BoxProps,
     StylesApiProps<ClockCountdownFactory>,
+    ElementProps<'div', 'color'>,
     Pick<
       UseClockCountDownOptions,
       | 'targetDate'
@@ -100,6 +102,7 @@ export const ClockCountdown = factory<ClockCountdownFactory>((_props) => {
     vars,
     attributes,
     className,
+    role,
     ...others
   } = props;
 
@@ -149,7 +152,11 @@ export const ClockCountdown = factory<ClockCountdownFactory>((_props) => {
         size={size}
         selector={`.${responsiveClassName}`}
       />
-      <Box {...getStyles('root', { className: responsiveClassName })} role="timer" {...others}>
+      <Box
+        {...getStyles('root', { className: responsiveClassName })}
+        role={role ?? 'timer'}
+        {...others}
+      >
         <span key={mounted ? 'live' : 'estimate'} suppressHydrationWarning={!mounted}>
           {text}
         </span>
