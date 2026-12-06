@@ -1313,6 +1313,30 @@ describe('useClockCountDown', () => {
     expect(result.current.totalMilliseconds).toBe(0);
   });
 
+  it('completes when onTick(0) throws, and lets the error through', () => {
+    const onCompleted = jest.fn();
+    const { result } = renderHook(() =>
+      useClockCountDown({
+        seconds: 2,
+        onTick: (ms) => {
+          if (ms === 0) {
+            throw new Error('onTick failed');
+          }
+        },
+        onCountDownCompleted: onCompleted,
+      })
+    );
+
+    advance(1000);
+    expect(() => advance(1000)).toThrow('onTick failed');
+    // The throw left act before React rendered the updates
+    act(() => {});
+    expect(onCompleted).toHaveBeenCalledTimes(1);
+    expect(result.current.isCompleted).toBe(true);
+    expect(result.current.isRunning).toBe(false);
+    expect(result.current.totalMilliseconds).toBe(0);
+  });
+
   // --- start() runs a finished duration countdown again (#59) ---
 
   it('runs again on start from a child layout effect in the commit that sets restartOnStart', () => {
