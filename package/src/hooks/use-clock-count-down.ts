@@ -367,11 +367,14 @@ export function useClockCountDown({
         // The grid line after the one just reported, clamped to the end
         timeoutId = setTimeout(tick, Math.max(1, Math.min(end, line + interval) - now));
       }
-      latestRef.current.onTick?.(remaining);
-      // The tick that completes stops the timer, unless onTick has already replaced the run:
-      // a reset() there starts a new run, which this tick must not end
-      if (remaining <= 0 && !replaced()) {
-        finish();
+      try {
+        latestRef.current.onTick?.(remaining);
+      } finally {
+        // The tick that completes stops the timer, even when onTick throws, unless onTick has
+        // already replaced the run: a reset() there starts a new run, which this tick must not end
+        if (remaining <= 0 && !replaced()) {
+          finish();
+        }
       }
     }
 
