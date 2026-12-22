@@ -18,8 +18,8 @@ import {
 } from '@mantine/core';
 import { useCallbackRef, useMergedRef } from '@mantine/hooks';
 import dayjs from 'dayjs';
-import timezone from 'dayjs/plugin/timezone';
-import utc from 'dayjs/plugin/utc';
+import timezone from 'dayjs/plugin/timezone.js';
+import utc from 'dayjs/plugin/utc.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { defaultClockProps, parseTimeValue, round2 } from './clock-utils';
 import { ClockCountdown } from './ClockCountdown';

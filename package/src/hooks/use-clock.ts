@@ -1,9 +1,9 @@
 import { useMounted } from '@mantine/hooks';
 import dayjs from 'dayjs';
-import isLeapYear from 'dayjs/plugin/isLeapYear';
-import timezonePlugin from 'dayjs/plugin/timezone';
-import utc from 'dayjs/plugin/utc';
-import weekOfYear from 'dayjs/plugin/weekOfYear';
+import isLeapYear from 'dayjs/plugin/isLeapYear.js';
+import timezonePlugin from 'dayjs/plugin/timezone.js';
+import utc from 'dayjs/plugin/utc.js';
+import weekOfYear from 'dayjs/plugin/weekOfYear.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 dayjs.extend(utc);
