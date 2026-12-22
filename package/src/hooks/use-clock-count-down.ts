@@ -1,6 +1,6 @@
 import { useIsomorphicEffect } from '@mantine/hooks';
 import dayjs from 'dayjs';
-import duration from 'dayjs/plugin/duration';
+import duration from 'dayjs/plugin/duration.js';
 import { useCallback, useEffect, useInsertionEffect, useRef, useState } from 'react';
 import { formatCountDown } from './format-count-down';
 

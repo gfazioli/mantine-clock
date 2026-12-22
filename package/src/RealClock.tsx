@@ -1,7 +1,7 @@
 import { Box, GetStylesApi } from '@mantine/core';
 import dayjs from 'dayjs';
-import timezone from 'dayjs/plugin/timezone';
-import utc from 'dayjs/plugin/utc';
+import timezone from 'dayjs/plugin/timezone.js';
+import utc from 'dayjs/plugin/utc.js';
 import React, { useEffect, useState } from 'react';
 import type { ClockArcsProps, ClockBaseProps, ClockFactory } from './Clock';
 import {

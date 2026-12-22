@@ -17,6 +17,7 @@
     "docs:deploy": "npm run docs:build && tsx scripts/nojekyll && gh-pages -d docs/out -t",
     "oxlint": "oxlint -c oxlint.config.mjs .",
     "jest": "jest",
+    "test:esm": "node --input-type=module -e \"await import('@gfazioli/mantine-clock')\"",
     "lint": "npm run oxlint && npm run stylelint",
     "format:test": "oxfmt --check \"**/*.{ts,tsx,css}\"",
     "format:write": "oxfmt --write \"**/*.{ts,tsx,css}\"",
