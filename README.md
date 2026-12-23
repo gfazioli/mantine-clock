@@ -35,6 +35,12 @@ The Clock supports live ticking or static display via a value prop, multiple sec
 > → [Demo and Documentation](https://gfazioli.github.io/mantine-clock/) → [More Mantine Components](https://mantine-extensions.vercel.app/)
 
 
+## Video tutorial
+
+[![Add an analog clock to your page | Mantine Extensions Tutorial 26](https://i.ytimg.com/vi/xk06G44ULBY/maxresdefault.jpg)](https://www.youtube.com/watch?v=xk06G44ULBY)
+
+**Add an analog clock to your page** (2:18): install Clock, hang it on the wall of a kitchen in Rome, give it that time zone with timezone, turn it into a kitchen clock with a cream face and thick hands, write the hour beside it with onTimeChange, name it for screen readers with ariaLabel, and let the page go dark while the person you want to call is asleep. More in the [Mantine Extensions Tutorials](https://www.youtube.com/playlist?list=PLdYqZHmBU1Bk) playlist.
+
 ## Installation
 
 ```sh
