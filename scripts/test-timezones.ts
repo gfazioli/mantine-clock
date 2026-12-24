@@ -8,7 +8,7 @@ const jest = require.resolve('jest/bin/jest');
 
 // Jest gives every test file its own copy of process.env, so TZ has to be set
 // before Jest starts; run the suite once per reader timezone.
-const timezones = ['UTC', 'America/New_York'];
+const timezones = ['UTC', 'America/New_York', 'America/Nuuk'];
 
 for (const timezone of timezones) {
   signale.info(`Running Jest with TZ=${timezone}`);
