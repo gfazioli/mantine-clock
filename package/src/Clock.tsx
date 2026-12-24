@@ -507,7 +507,7 @@ export const Clock = factory<ClockFactory>((_props) => {
 
   // Calculate the effective time to display
   const getEffectiveTime = (): Date => {
-    const parsedValue = parseTimeValue(value);
+    const parsedValue = parseTimeValue(value, timezone);
 
     if (!running) {
       // Static mode: show the parsed value or default to current time
@@ -547,7 +547,7 @@ export const Clock = factory<ClockFactory>((_props) => {
     }
 
     // Set up time tracking for custom start time
-    const parsedValue = parseTimeValue(value);
+    const parsedValue = parseTimeValue(value, timezone);
     if (parsedValue) {
       startTimeRef.current = parsedValue;
       realStartTimeRef.current = new Date();

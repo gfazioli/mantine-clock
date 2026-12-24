@@ -31,7 +31,10 @@ export const defaultClockProps = {
   running: true,
 };
 
-export const parseTimeValue = (value: string | Date | dayjs.Dayjs | undefined): Date | null => {
+export const parseTimeValue = (
+  value: string | Date | dayjs.Dayjs | undefined,
+  timezone?: string
+): Date | null => {
   if (!value) {
     return null;
   }
@@ -53,6 +56,14 @@ export const parseTimeValue = (value: string | Date | dayjs.Dayjs | undefined): 
       const hours = parseInt(match[1], 10);
       const minutes = parseInt(match[2], 10);
       const seconds = parseInt(match[3] || '0', 10);
+
+      if (timezone && timezone !== '') {
+        // A wall-clock time string belongs to the clock's timezone, not the reader's:
+        // combine it with the current date in the target zone and resolve its offset.
+        const today = dayjs().tz(timezone).format('YYYY-MM-DD');
+        const wallClock = `${today} ${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        return dayjs.tz(wallClock, timezone).toDate();
+      }
 
       const date = new Date();
       date.setHours(hours, minutes, seconds, 0);

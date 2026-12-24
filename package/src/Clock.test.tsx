@@ -2,6 +2,7 @@ import { render } from '@mantine-tests/core';
 import { act } from '@testing-library/react';
 import React from 'react';
 import { Clock } from './Clock';
+import { createGeometry } from './geometry';
 
 describe('Clock', () => {
   beforeEach(() => {
@@ -386,5 +387,79 @@ describe('Clock', () => {
     expect(root).toBeInTheDocument();
     expect(root).toHaveStyle('width: 100%');
     expect(root).toHaveStyle('height: 100%');
+  });
+
+  // Timezone wall-clock values
+  describe('timezone wall-clock values', () => {
+    it('shows value="10:30" at 10:30 in the clock timezone for every reader', () => {
+      const rome = render(<Clock value="10:30" running={false} timezone="Europe/Rome" />);
+      expect(rome.container.querySelector('.mantine-Clock-hourHand')).toHaveStyle({
+        transform: 'rotate(315deg)',
+      });
+      expect(rome.container.querySelector('.mantine-Clock-minuteHand')).toHaveStyle({
+        transform: 'rotate(180deg)',
+      });
+      rome.unmount();
+
+      const tokyo = render(<Clock value="10:30" running={false} timezone="Asia/Tokyo" />);
+      expect(tokyo.container.querySelector('.mantine-Clock-hourHand')).toHaveStyle({
+        transform: 'rotate(315deg)',
+      });
+      expect(tokyo.container.querySelector('.mantine-Clock-minuteHand')).toHaveStyle({
+        transform: 'rotate(180deg)',
+      });
+    });
+
+    it('shows value string with seconds at 10:30:15 in the clock timezone', () => {
+      const { container } = render(
+        <Clock value="10:30:15" running={false} timezone="America/Toronto" />
+      );
+      expect(container.querySelector('.mantine-Clock-hourHand')).toHaveStyle({
+        transform: 'rotate(315deg)',
+      });
+      expect(container.querySelector('.mantine-Clock-minuteHand')).toHaveStyle({
+        transform: 'rotate(180deg)',
+      });
+      expect(container.querySelector('.mantine-Clock-secondHandContainer')).toHaveStyle({
+        transform: 'rotate(90deg)',
+      });
+    });
+
+    it('positions sectors by wall-clock strings in the clock timezone', () => {
+      const { container } = render(
+        <Clock
+          value="10:30"
+          running={false}
+          timezone="Europe/Rome"
+          sectors={[{ from: '09:00', to: '10:00', color: '#ff0000' }]}
+        />
+      );
+      const path = container.querySelector('.mantine-Clock-arcsLayer path');
+      const geometry = createGeometry(400);
+      // 09:00 -> 270deg, 10:00 -> 300deg; sector radius is the minute hand length.
+      expect(path).toHaveAttribute(
+        'd',
+        geometry.sectorPath(270, 300, geometry.handLength(0.57), 'clockwise')
+      );
+    });
+
+    it('positions the hours arc from a wall-clock string in the clock timezone', () => {
+      const { container } = render(
+        <Clock
+          value="10:30"
+          running={false}
+          timezone="Asia/Tokyo"
+          withHoursArc
+          hoursArcFrom="09:00"
+        />
+      );
+      const path = container.querySelector('.mantine-Clock-arcsLayer path');
+      const geometry = createGeometry(400);
+      // 09:00 -> 270deg to 10:30 -> 315deg; hours arc radius is the hour hand length.
+      expect(path).toHaveAttribute(
+        'd',
+        geometry.sectorPath(270, 315, geometry.handLength(0.4), 'clockwise')
+      );
+    });
   });
 });
