@@ -443,6 +443,26 @@ describe('Clock', () => {
       );
     });
 
+    it('keeps a sector across the DST gap at its written positions', () => {
+      // Europe/Rome skips 02:00-03:00 on 2026-03-29.
+      jest.setSystemTime(new Date('2026-03-29T12:00:00.000Z'));
+      const { container } = render(
+        <Clock
+          value="10:30"
+          running={false}
+          timezone="Europe/Rome"
+          sectors={[{ from: '02:30', to: '03:00', color: '#ff0000' }]}
+        />
+      );
+      const path = container.querySelector('.mantine-Clock-arcsLayer path');
+      const geometry = createGeometry(400);
+      // 02:30 -> 75deg, 03:00 -> 90deg; a 15deg wedge, not a reversed 345deg one.
+      expect(path).toHaveAttribute(
+        'd',
+        geometry.sectorPath(75, 90, geometry.handLength(0.57), 'clockwise')
+      );
+    });
+
     it('positions the hours arc from a wall-clock string in the clock timezone', () => {
       const { container } = render(
         <Clock
