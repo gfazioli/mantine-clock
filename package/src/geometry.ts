@@ -1,11 +1,37 @@
-import dayjs from 'dayjs';
-import timezonePlugin from 'dayjs/plugin/timezone.js';
-import utc from 'dayjs/plugin/utc.js';
-
-dayjs.extend(utc);
-dayjs.extend(timezonePlugin);
-
 // --- Pure helper functions (extracted from RealClock, now module-level) ---
+
+const zoneFormatters = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * Wall-clock parts of an instant in a timezone, read through Intl.
+ * dayjs's `.tz()` parses through reader-local dates, which shifts times on the
+ * reader's own DST change day.
+ */
+const zoneTimeParts = (d: Date, tz: string): { hour: number; minute: number; second: number } => {
+  let formatter = zoneFormatters.get(tz);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    });
+    zoneFormatters.set(tz, formatter);
+  }
+  const parts: Record<string, number> = {};
+  for (const part of formatter.formatToParts(d)) {
+    if (part.type !== 'literal') {
+      parts[part.type] = Number(part.value);
+    }
+  }
+  return { hour: parts.hour, minute: parts.minute, second: parts.second };
+};
+
+const timeParts = (d: Date, tz?: string): { hour: number; minute: number; second: number } =>
+  tz && tz !== ''
+    ? zoneTimeParts(d, tz)
+    : { hour: d.getHours(), minute: d.getMinutes(), second: d.getSeconds() };
 
 /** Normalize angle to [0, 360) */
 export const normalizeAngle = (deg: number): number => ((deg % 360) + 360) % 360;
@@ -18,8 +44,8 @@ export function secondAngleFromDate(d: Date | null | undefined, tz?: string): nu
   if (!d) {
     return 0;
   }
-  const dt = tz && tz !== '' ? dayjs(d).tz(tz) : dayjs(d);
-  return normalizeAngle((dt.second() + dt.millisecond() / 1000) * 6);
+  const parts = timeParts(d, tz);
+  return normalizeAngle((parts.second + d.getMilliseconds() / 1000) * 6);
 }
 
 /** Compute minute hand angle from a Date, respecting timezone */
@@ -27,8 +53,7 @@ export function minuteAngleFromDate(d: Date | null | undefined, tz?: string): nu
   if (!d) {
     return 0;
   }
-  const dt = tz && tz !== '' ? dayjs(d).tz(tz) : dayjs(d);
-  return normalizeAngle(dt.minute() * 6);
+  return normalizeAngle(timeParts(d, tz).minute * 6);
 }
 
 /** Compute hour hand angle from a Date, respecting timezone */
@@ -36,8 +61,8 @@ export function hourAngleFromDate(d: Date | null | undefined, tz?: string): numb
   if (!d) {
     return 0;
   }
-  const dt = tz && tz !== '' ? dayjs(d).tz(tz) : dayjs(d);
-  return normalizeAngle((dt.hour() % 12) * 30 + dt.minute() * 0.5);
+  const parts = timeParts(d, tz);
+  return normalizeAngle((parts.hour % 12) * 30 + parts.minute * 0.5);
 }
 
 /** Build an SVG sector path from center to arc */

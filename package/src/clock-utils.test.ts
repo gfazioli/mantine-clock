@@ -73,8 +73,24 @@ describe('parseTimeValue timezone-aware wall-clock parsing', () => {
     const from = parseTimeValue('02:30', 'Europe/Rome');
     const to = parseTimeValue('03:00', 'Europe/Rome');
 
+    expect(from?.toISOString()).toBe('2026-03-28T01:30:00.000Z');
     expect(hourAngleFromDate(from, 'Europe/Rome')).toBe(75);
     expect(hourAngleFromDate(to, 'Europe/Rome')).toBe(90);
+  });
+
+  it('keeps the written time when a local daylight saving gap crosses midnight', () => {
+    // America/Nuuk skips 23:00-23:59 on 2026-03-28 (23:00 local becomes
+    // 2026-03-29 00:00). The suite is also run with TZ=America/Nuuk; in the
+    // other reader zones the written time exists on the same date.
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2026-03-28T12:00:00.000Z'));
+
+    const parsed = parseTimeValue('23:30');
+
+    expect(parsed).not.toBeNull();
+    expect(parsed?.getHours()).toBe(23);
+    expect(parsed?.getMinutes()).toBe(30);
+    expect(hourAngleFromDate(parsed)).toBe(345);
   });
 
   it('parses HH:mm in the local zone when no timezone is given', () => {
@@ -91,8 +107,8 @@ describe('parseTimeValue timezone-aware wall-clock parsing', () => {
 describe('parseTimeValue with the reader timezone set before Jest starts', () => {
   // Jest gives each test file its own copy of process.env, so setting
   // process.env.TZ inside a test does not move the reader's dates. The whole
-  // suite is run twice instead, with TZ set before Jest starts (UTC and
-  // America/New_York); see scripts/test-timezones.ts.
+  // suite is run once per reader zone instead, with TZ set before Jest starts
+  // (UTC, America/New_York and America/Nuuk); see scripts/test-timezones.ts.
   afterEach(() => {
     jest.useRealTimers();
   });
@@ -109,5 +125,18 @@ describe('parseTimeValue with the reader timezone set before Jest starts', () =>
     expect(rome?.toISOString()).toBe('2026-03-08T09:30:00.000Z');
     expect(hourAngleFromDate(rome, 'Europe/Rome')).toBe(315);
     expect(parseTimeValue('10:30')?.getHours()).toBe(10);
+  });
+
+  it('keeps the clock zone date when the reader zone skips the written time', () => {
+    // 2026-03-08 is the reader's DST change day under TZ=America/New_York
+    // (02:00 becomes 03:00), while Europe/Rome has no gap at 02:30 that day
+    // (its change is 2026-03-29). The instant must stay on March 8 in Rome.
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2026-03-08T12:00:00.000Z'));
+
+    const rome = parseTimeValue('02:30', 'Europe/Rome');
+
+    expect(rome?.toISOString()).toBe('2026-03-08T01:30:00.000Z');
+    expect(hourAngleFromDate(rome, 'Europe/Rome')).toBe(75);
   });
 });
