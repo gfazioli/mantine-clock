@@ -88,53 +88,19 @@ describe('parseTimeValue timezone-aware wall-clock parsing', () => {
   });
 });
 
-describe('parseTimeValue under different reader timezones', () => {
-  const originalTz = process.env.TZ;
-  const readerZones = ['UTC', 'Europe/Rome', 'America/New_York', 'Asia/Tokyo'];
-
+describe('parseTimeValue with the reader timezone set before Jest starts', () => {
+  // Jest gives each test file its own copy of process.env, so setting
+  // process.env.TZ inside a test does not move the reader's dates. The whole
+  // suite is run twice instead, with TZ set before Jest starts (UTC and
+  // America/New_York); see scripts/test-timezones.ts.
   afterEach(() => {
     jest.useRealTimers();
-    if (originalTz === undefined) {
-      delete process.env.TZ;
-    } else {
-      process.env.TZ = originalTz;
-    }
   });
 
-  it.each(readerZones)(
-    'keeps wall-clock values and sectors at their written position for a %s reader',
-    (readerZone) => {
-      process.env.TZ = readerZone;
-      jest.useFakeTimers();
-      jest.setSystemTime(new Date('2026-01-15T12:00:00.000Z'));
-
-      const rome = parseTimeValue('10:30', 'Europe/Rome');
-      const tokyo = parseTimeValue('10:30', 'Asia/Tokyo');
-
-      expect(hourAngleFromDate(rome, 'Europe/Rome')).toBe(315);
-      expect(minuteAngleFromDate(rome, 'Europe/Rome')).toBe(180);
-      expect(hourAngleFromDate(tokyo, 'Asia/Tokyo')).toBe(315);
-    }
-  );
-
-  it.each(readerZones)(
-    'keeps the written position when a DST gap skips 02:30 for a %s reader',
-    (readerZone) => {
-      process.env.TZ = readerZone;
-      jest.useFakeTimers();
-      jest.setSystemTime(new Date('2026-03-29T12:00:00.000Z'));
-
-      const from = parseTimeValue('02:30', 'Europe/Rome');
-      const to = parseTimeValue('03:00', 'Europe/Rome');
-
-      expect(hourAngleFromDate(from, 'Europe/Rome')).toBe(75);
-      expect(hourAngleFromDate(to, 'Europe/Rome')).toBe(90);
-    }
-  );
-
   it('ignores the reader zone on its own daylight saving change day', () => {
-    // America/New_York switches to EDT on 2026-03-08 (02:00 local jumps to 03:00).
-    process.env.TZ = 'America/New_York';
+    // America/New_York switches to EDT on 2026-03-08 (02:00 local jumps to
+    // 03:00); that is the reader zone when the suite runs with
+    // TZ=America/New_York.
     jest.useFakeTimers();
     jest.setSystemTime(new Date('2026-03-08T12:00:00.000Z'));
 

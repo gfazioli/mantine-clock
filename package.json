@@ -17,6 +17,7 @@
     "docs:deploy": "npm run docs:build && tsx scripts/nojekyll && gh-pages -d docs/out -t",
     "oxlint": "oxlint -c oxlint.config.mjs .",
     "jest": "jest",
+    "test:timezones": "tsx scripts/test-timezones",
     "test:esm": "node --input-type=module -e \"await import('@gfazioli/mantine-clock')\"",
     "lint": "npm run oxlint && npm run stylelint",
     "format:test": "oxfmt --check \"**/*.{ts,tsx,css}\"",
@@ -28,7 +29,7 @@
     "stylelint": "stylelint '**/*.css' --cache",
     "syncpack": "syncpack list-mismatches",
     "syncpack:format": "syncpack format",
-    "test": "npm run syncpack && npm run format:test && npm run typecheck && npm run lint && npm run jest",
+    "test": "npm run syncpack && npm run format:test && npm run typecheck && npm run lint && npm run test:timezones",
     "typecheck": "tsc --noEmit && cd docs && npm run typecheck"
   },
   "dependencies": {
