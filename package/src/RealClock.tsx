@@ -205,8 +205,8 @@ export const RealClock = React.memo((props: RealClockProps) => {
               {sectors &&
                 sectors.length > 0 &&
                 sectors.map((sector, idx) => {
-                  const fromDate = parseTimeValue(sector.from);
-                  const toDate = parseTimeValue(sector.to);
+                  const fromDate = parseTimeValue(sector.from, tz);
+                  const toDate = parseTimeValue(sector.to, tz);
                   if (!fromDate || !toDate) {
                     return null;
                   }
@@ -258,7 +258,7 @@ export const RealClock = React.memo((props: RealClockProps) => {
               {showHrArc && (
                 <path
                   d={geometry.sectorPath(
-                    hourAngleFromDate(parseTimeValue(hoursArcFrom) ?? null, tz),
+                    hourAngleFromDate(parseTimeValue(hoursArcFrom, tz) ?? null, tz),
                     hourAngle,
                     calculatedHourHandLength,
                     hoursArcDirection
@@ -270,7 +270,7 @@ export const RealClock = React.memo((props: RealClockProps) => {
               {showMinArc && (
                 <path
                   d={geometry.sectorPath(
-                    minuteAngleFromDate(parseTimeValue(minutesArcFrom) ?? null, tz),
+                    minuteAngleFromDate(parseTimeValue(minutesArcFrom, tz) ?? null, tz),
                     minuteAngle,
                     calculatedMinuteHandLength,
                     minutesArcDirection
@@ -282,7 +282,7 @@ export const RealClock = React.memo((props: RealClockProps) => {
               {showSecArc && (
                 <path
                   d={geometry.sectorPath(
-                    secondAngleFromDate(parseTimeValue(secondsArcFrom) ?? null, tz),
+                    secondAngleFromDate(parseTimeValue(secondsArcFrom, tz) ?? null, tz),
                     secondAngle,
                     calculatedSecondHandLength,
                     secondsArcDirection
