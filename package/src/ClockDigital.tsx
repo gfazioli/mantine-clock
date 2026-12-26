@@ -15,6 +15,7 @@ import {
 } from '@mantine/core';
 import React from 'react';
 import { Timezone } from './Clock';
+import { pad } from './clock-utils';
 import { ClockDigitalMediaVariables } from './ClockDigitalMediaVariables';
 import { useClock } from './hooks/use-clock';
 import classes from './ClockDigital.module.css';
@@ -46,7 +47,7 @@ export interface ClockDigitalProps extends BoxProps, StylesApiProps<ClockDigital
   fontFamily?: string;
   /** Gap between segments. Supports responsive values via breakpoint objects (e.g., `{ base: 4, md: 8 }`) */
   gap?: StyleProp<number | string>;
-  /** Timezone */
+  /** Timezone. Without it, or with one the browser does not know, the reader's own, as in `Clock` */
   timezone?: Timezone;
   /** 24-hour format (default: true) */
   use24Hours?: boolean;
@@ -146,7 +147,8 @@ export const ClockDigital = factory<ClockDigitalFactory>((_props) => {
 
   const clock = useClock({
     enabled: running !== false,
-    timezone,
+    // The hook alone would read UTC
+    timezone: timezone ?? '',
     use24Hours,
     updateFrequency,
     padHours,
@@ -154,30 +156,39 @@ export const ClockDigital = factory<ClockDigitalFactory>((_props) => {
     padSeconds,
   });
 
+  // Before it is mounted there is no time to show. Each part draws dashes instead, in a box as wide
+  // as the text it will hold, so that nothing moves when the time comes
+  const ready = clock.year !== 0;
+  const part = (text: string, room: string) =>
+    ready ? { children: text } : { children: room.replace(/\w/g, '-'), 'data-placeholder': room };
+
+  const time = [clock.formattedHours, clock.formattedMinutes];
+  if (showSeconds) {
+    time.push(clock.formattedSeconds);
+  }
+
   return (
     <>
       <ClockDigitalMediaVariables size={size} gap={gap} selector={`.${responsiveClassName}`} />
       <Box
         {...getStyles('root', { className: responsiveClassName })}
         role="timer"
-        aria-label={`${clock.formattedHours}${separator}${clock.formattedMinutes}${showSeconds ? `${separator}${clock.formattedSeconds}` : ''}`}
+        aria-label={ready ? time.join(separator) : 'Clock'}
         {...others}
       >
         <Box
           component="span"
           {...getStyles('segment', { className: getStyles('hours').className })}
-        >
-          {clock.formattedHours}
-        </Box>
+          {...part(clock.formattedHours, '00')}
+        />
         <Box component="span" {...getStyles('separator')}>
           {separator}
         </Box>
         <Box
           component="span"
           {...getStyles('segment', { className: getStyles('minutes').className })}
-        >
-          {clock.formattedMinutes}
-        </Box>
+          {...part(clock.formattedMinutes, '00')}
+        />
         {showSeconds && (
           <>
             <Box component="span" {...getStyles('separator')}>
@@ -186,20 +197,19 @@ export const ClockDigital = factory<ClockDigitalFactory>((_props) => {
             <Box
               component="span"
               {...getStyles('segment', { className: getStyles('seconds').className })}
-            >
-              {clock.formattedSeconds}
-            </Box>
+              {...part(clock.formattedSeconds, '00')}
+            />
           </>
         )}
         {!use24Hours && showAmPm && clock.amPm && (
-          <Box component="span" {...getStyles('amPm')}>
-            {clock.amPm}
-          </Box>
+          <Box component="span" {...getStyles('amPm')} {...part(clock.amPm, 'AM')} />
         )}
         {showDate && (
-          <Box component="span" {...getStyles('date')}>
-            {String(clock.day).padStart(2, '0')}/{String(clock.month).padStart(2, '0')}/{clock.year}
-          </Box>
+          <Box
+            component="span"
+            {...getStyles('date')}
+            {...part(`${pad(clock.day)}/${pad(clock.month)}/${clock.year}`, '00/00/0000')}
+          />
         )}
       </Box>
     </>

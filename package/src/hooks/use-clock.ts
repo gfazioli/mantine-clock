@@ -35,9 +35,13 @@ export interface UseClockOptions {
 
 /**
  * Data returned by the `useClock` hook.
+ *
+ * On the server, and until the first effect in the browser, there is no time yet: `year` is `0`,
+ * every other number is `0` or `1` and the formatted strings are zeros. Check `year` to show
+ * something else than midnight, as `Clock.Digital` does.
  */
 export interface ClockData {
-  /** The current year. */
+  /** The current year, `0` before the component is mounted. */
   year: number;
   /** The current month (1-12). */
   month: number;
@@ -79,6 +83,8 @@ export interface ClockData {
  * This hook allows you to track the current time with options for timezone,
  * update frequency, and 12/24-hour format. It returns an object containing
  * detailed time information such as year, month, day, week, and more.
+ *
+ * Before the component is mounted there is no time to report, and `year` is `0`.
  *
  * @param {UseClockOptions} options - Configuration options for the clock.
  * @returns {ClockData} An object containing the current time data.

@@ -24,6 +24,24 @@
   font-weight: 700;
 }
 
+/*
+ * Not mounted yet: dashes on the first row, and on a second row with no height the text they stand
+ * for, which keeps the width of the digits. A dash that wrapped would let the box shrink
+ */
+.segment[data-placeholder],
+.amPm[data-placeholder],
+.date[data-placeholder] {
+  display: inline-grid;
+  justify-items: center;
+  white-space: nowrap;
+
+  &::after {
+    content: attr(data-placeholder);
+    line-height: 0;
+    visibility: hidden;
+  }
+}
+
 .separator {
   opacity: 0.6;
   font-weight: 300;

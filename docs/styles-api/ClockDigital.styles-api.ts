@@ -22,5 +22,11 @@ export const ClockDigitalStylesApi: StylesApiData<ClockDigitalFactory> = {
     },
   },
 
-  modifiers: [],
+  modifiers: [
+    {
+      modifier: 'data-placeholder',
+      selector: ['segment', 'amPm', 'date'],
+      condition: 'Before the clock is mounted, with the text the dashes stand for',
+    },
+  ],
 };
