@@ -52,7 +52,7 @@ or
 yarn add @gfazioli/mantine-clock dayjs
 ```
 
-`dayjs` is a peer dependency: the clocks read and convert the time with it (its `utc` and `timezone` plugins), so install it alongside if your app does not have it yet.
+`dayjs` is a peer dependency: `value` accepts its dates and `useClock` counts the weeks with it, so install it alongside if your app does not have it yet.
 
 After installation import package styles at the root of your application:
 
