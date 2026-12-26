@@ -257,7 +257,7 @@ export interface HandRenderProps {
 export interface ClockSector {
   /** Start time (e.g., "09:00" or "09:00:00") */
   from: string;
-  /** End time (e.g., "10:30") */
+  /** End time (e.g., "10:30"). Twelve hours or more after `from`, the sector covers the whole face */
   to: string;
   /** Sector color (CSS color string, e.g., "#ff0000", "rgb(255,0,0)") */
   color?: string;

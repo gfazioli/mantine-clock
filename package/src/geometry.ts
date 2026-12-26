@@ -34,7 +34,22 @@ export function hourAngleFromDate(d: Date | null | undefined, tz?: string): numb
   return normalizeAngle((hour % 12) * 30 + minute * 0.5);
 }
 
-/** Build an SVG sector path from center to arc */
+const HALF_DAY_MS = 12 * 60 * 60 * 1000;
+
+/**
+ * How far the hour hand turns from one time of day to another, in degrees. It is not wrapped to a
+ * turn, so a length of twelve hours or more stays 360 or over. The same time of day is a whole day
+ * when it comes on the next one, as from 00:00 to 24:00, and nothing otherwise.
+ */
+export function hourSweep(from: Date, to: Date, tz?: string): number {
+  const start = wallTime(from, tz);
+  const end = wallTime(to, tz);
+  const minutes = (end.hour - start.hour) * 60 + end.minute - start.minute;
+  const wholeDay = to.getTime() - from.getTime() > HALF_DAY_MS ? 1440 : 0;
+  return ((minutes + 1440) % 1440 || wholeDay) * 0.5;
+}
+
+/** Build an SVG sector path from center to arc: a whole circle when it covers a turn or more */
 export function describeSectorPath(
   cx: number,
   cy: number,
@@ -43,6 +58,11 @@ export function describeSectorPath(
   endDeg: number,
   direction: 'clockwise' | 'counterClockwise'
 ): string {
+  if (Math.abs(endDeg - startDeg) >= 360) {
+    const half = `A ${fmt(r)} ${fmt(r)} 0 1 1 ${fmt(cx)}`;
+    return `M ${fmt(cx)} ${fmt(cy - r)} ${half} ${fmt(cy + r)} ${half} ${fmt(cy - r)} Z`;
+  }
+
   const start = normalizeAngle(startDeg);
   const end = normalizeAngle(endDeg);
 

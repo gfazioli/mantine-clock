@@ -12,6 +12,7 @@ import {
 import { ClockFaceStatic } from './ClockFaceStatic';
 import {
   hourAngleFromDate,
+  hourSweep,
   minuteAngleFromDate,
   secondAngleFromDate,
   type ClockGeometry,
@@ -143,12 +144,37 @@ export const RealClock = React.memo((props: RealClockProps) => {
   const hoursStart = arcStart(withHoursArc, hoursArcOpacity, hoursArcFrom);
   const hasArcs = [secondsStart, minutesStart, hoursStart].some((start) => start !== undefined);
 
-  const centerSize = Math.round(size * CENTER_DOT_RATIO); // Center dot size
+  const rawHourHandWidth = size * (hourHandSize ?? defaultProps.hourHandSize!);
+  const rawMinuteHandWidth = size * (minuteHandSize ?? defaultProps.minuteHandSize!);
+  const rawSecondHandWidth = size * (secondHandSize ?? defaultProps.secondHandSize!);
+  const secondOpacity = round2(secondHandOpacity ?? defaultProps.secondHandOpacity!);
+  const showSecondHand = secondOpacity !== 0;
 
-  // Counterweight width using secondHandSize (B3)
-  const counterweightWidth = round2(
-    size * (secondHandSize ?? defaultProps.secondHandSize!) * COUNTERWEIGHT_MULTIPLIER
-  );
+  // The hands, the counterweight and the center dot turn around one pivot. A browser paints a box on
+  // whole pixels, so everything has whole widths, and the thin second hand decides where the pivot
+  // is: in the middle of a pixel when its width is odd, on the line between two when it is even
+  const wholePixels = (width: number) => Math.max(width > 0 ? 1 : 0, Math.round(width));
+  const secondHandWidth = wholePixels(rawSecondHandWidth);
+  const odd = showSecondHand && !renderSecondHand ? secondHandWidth % 2 : 0;
+  const pivotX = centerX + odd / 2;
+  const pivotY = centerY + odd / 2;
+  /** The whole width nearest to `width` that has its middle on the pivot */
+  const aroundPivot = (width: number) =>
+    width > 0 ? Math.max(1, 2 * Math.round((width - odd) / 2) + odd) : 0;
+  const counterweightWidth = aroundPivot(rawSecondHandWidth * COUNTERWEIGHT_MULTIPLIER);
+  const centerSize = aroundPivot(size * CENTER_DOT_RATIO);
+
+  /** Where a hand sits. The box is on whole pixels, `translate` adds the half a pixel to the pivot */
+  const handPosition = (width: number, length: number): React.CSSProperties => {
+    const left = pivotX - width / 2;
+    return {
+      width,
+      height: length,
+      top: centerY - length,
+      left: Math.floor(left),
+      translate: `${left - Math.floor(left)}px ${odd / 2}px`,
+    };
+  };
 
   return (
     <Box
@@ -197,7 +223,7 @@ export const RealClock = React.memo((props: RealClockProps) => {
                   }
 
                   const startAngle = hourAngleFromDate(fromDate, tz);
-                  const endAngle = hourAngleFromDate(toDate, tz);
+                  const endAngle = startAngle + hourSweep(fromDate, toDate, tz);
                   const sectorRadius = calculatedMinuteHandLength;
 
                   return (
@@ -206,7 +232,12 @@ export const RealClock = React.memo((props: RealClockProps) => {
                       d={geometry.sectorPath(startAngle, endAngle, sectorRadius, 'clockwise')}
                       fill={sector.color || 'var(--clock-second-hand-color-resolved)'}
                       fillOpacity={round2(sector.opacity ?? 0.2)}
-                      style={sector.interactive ? { cursor: 'pointer' } : undefined}
+                      // The layers around it let the pointer through
+                      style={
+                        sector.interactive
+                          ? { cursor: 'pointer', pointerEvents: 'auto' }
+                          : undefined
+                      }
                       role={sector.interactive ? 'button' : undefined}
                       tabIndex={sector.interactive ? 0 : undefined}
                       aria-label={sector.interactive ? sector.label : undefined}
@@ -298,9 +329,9 @@ export const RealClock = React.memo((props: RealClockProps) => {
               renderHourHand({
                 angle: handAngles.hour,
                 length: calculatedHourHandLength,
-                width: round2(size * (hourHandSize ?? defaultProps.hourHandSize!)),
-                centerX: geometry.centerX,
-                centerY: geometry.centerY,
+                width: round2(rawHourHandWidth),
+                centerX: pivotX,
+                centerY: pivotY,
                 clockSize: size,
               })
             ) : (
@@ -308,13 +339,9 @@ export const RealClock = React.memo((props: RealClockProps) => {
                 {...getStyles('hand', {
                   className: getStyles('hourHand').className,
                   style: {
-                    width: round2(size * (hourHandSize ?? defaultProps.hourHandSize!)),
-                    height: calculatedHourHandLength,
+                    ...handPosition(wholePixels(rawHourHandWidth), calculatedHourHandLength),
                     opacity: round2(hourHandOpacity ?? defaultProps.hourHandOpacity!),
-                    bottom: centerY,
-                    left: centerX,
-                    marginLeft: round2(-(size * (hourHandSize ?? defaultProps.hourHandSize!)) / 2),
-                    borderRadius: `${round2(size * (hourHandSize ?? defaultProps.hourHandSize!))}px`,
+                    borderRadius: `${round2(rawHourHandWidth)}px`,
                     transform: `rotate(${handAngles.hour}deg)`,
                     ...transitionStyle,
                   },
@@ -328,9 +355,9 @@ export const RealClock = React.memo((props: RealClockProps) => {
               renderMinuteHand({
                 angle: handAngles.minute,
                 length: calculatedMinuteHandLength,
-                width: round2(size * (minuteHandSize ?? defaultProps.minuteHandSize!)),
-                centerX: geometry.centerX,
-                centerY: geometry.centerY,
+                width: round2(rawMinuteHandWidth),
+                centerX: pivotX,
+                centerY: pivotY,
                 clockSize: size,
               })
             ) : (
@@ -338,15 +365,9 @@ export const RealClock = React.memo((props: RealClockProps) => {
                 {...getStyles('hand', {
                   className: getStyles('minuteHand').className,
                   style: {
-                    width: round2(size * (minuteHandSize ?? defaultProps.minuteHandSize!)),
-                    height: calculatedMinuteHandLength,
+                    ...handPosition(wholePixels(rawMinuteHandWidth), calculatedMinuteHandLength),
                     opacity: round2(minuteHandOpacity ?? defaultProps.minuteHandOpacity!),
-                    bottom: centerY,
-                    left: centerX,
-                    marginLeft: round2(
-                      -(size * (minuteHandSize ?? defaultProps.minuteHandSize!)) / 2
-                    ),
-                    borderRadius: `${round2(size * (minuteHandSize ?? defaultProps.minuteHandSize!))}px`,
+                    borderRadius: `${round2(rawMinuteHandWidth)}px`,
                     transform: `rotate(${handAngles.minute}deg)`,
                     ...transitionStyle,
                   },
@@ -355,28 +376,21 @@ export const RealClock = React.memo((props: RealClockProps) => {
             ))}
 
           {/* Second hand container */}
-          {(secondHandOpacity ?? defaultProps.secondHandOpacity!) !== 0 &&
+          {showSecondHand &&
             (renderSecondHand ? (
               renderSecondHand({
                 angle: handAngles.second,
                 length: calculatedSecondHandLength,
-                width: round2(size * (secondHandSize ?? defaultProps.secondHandSize!)),
-                centerX: geometry.centerX,
-                centerY: geometry.centerY,
+                width: round2(rawSecondHandWidth),
+                centerX: pivotX,
+                centerY: pivotY,
                 clockSize: size,
               })
             ) : (
               <Box
                 {...getStyles('secondHandContainer', {
                   style: {
-                    width: round2(size * (secondHandSize ?? defaultProps.secondHandSize!)),
-                    height: calculatedSecondHandLength,
-                    top: centerY - calculatedSecondHandLength,
-                    left: centerX,
-                    marginLeft: round2(
-                      -(size * (secondHandSize ?? defaultProps.secondHandSize!)) / 2
-                    ),
-                    transformOrigin: `${round2((size * (secondHandSize ?? defaultProps.secondHandSize!)) / 2)}px ${calculatedSecondHandLength}px`,
+                    ...handPosition(secondHandWidth, calculatedSecondHandLength),
                     transform: `rotate(${handAngles.second}deg)`,
                     ...transitionStyle,
                   },
@@ -386,9 +400,9 @@ export const RealClock = React.memo((props: RealClockProps) => {
                 <Box
                   {...getStyles('secondHand', {
                     style: {
-                      width: round2(size * (secondHandSize ?? defaultProps.secondHandSize!)),
+                      width: secondHandWidth,
                       height: calculatedSecondHandLength,
-                      opacity: round2(secondHandOpacity ?? defaultProps.secondHandOpacity!),
+                      opacity: secondOpacity,
                     },
                   })}
                 />
@@ -398,11 +412,8 @@ export const RealClock = React.memo((props: RealClockProps) => {
                   {...getStyles('secondHandCounterweight', {
                     style: {
                       width: counterweightWidth,
-                      opacity: round2(secondHandOpacity ?? defaultProps.secondHandOpacity!),
-                      left: Math.round(
-                        (size * (secondHandSize ?? defaultProps.secondHandSize!)) / 2 -
-                          counterweightWidth / 2
-                      ),
+                      opacity: secondOpacity,
+                      left: (secondHandWidth - counterweightWidth) / 2,
                     },
                   })}
                 />
@@ -418,9 +429,10 @@ export const RealClock = React.memo((props: RealClockProps) => {
               style: {
                 width: centerSize,
                 height: centerSize,
-                opacity: round2(secondHandOpacity ?? defaultProps.secondHandOpacity!),
-                top: Math.round(centerY - centerSize / 2),
-                left: Math.round(centerX - centerSize / 2),
+                // The other hands still turn around it when the second hand is hidden
+                opacity: showSecondHand ? secondOpacity : 1,
+                top: centerY - Math.floor(centerSize / 2),
+                left: centerX - Math.floor(centerSize / 2),
               },
             })}
           />

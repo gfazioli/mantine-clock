@@ -238,6 +238,7 @@
 /* Second hand container */
 .secondHandContainer {
   position: absolute;
+  transform-origin: center bottom;
   z-index: 17;
 }
 

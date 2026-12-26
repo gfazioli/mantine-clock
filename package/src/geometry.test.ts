@@ -146,5 +146,12 @@ describe('geometry', () => {
       const path = describeSectorPath(200, 200, 100, 0, 90, 'clockwise');
       expect(path).toMatch(/^M .+ L .+ A .+ Z$/);
     });
+
+    it('draws a whole circle for a turn or more', () => {
+      const circle = 'M 200.000 100.000 A 100.000 100.000 0 1 1 200.000 300.000';
+      expect(describeSectorPath(200, 200, 100, 240, 600, 'clockwise')).toContain(circle);
+      expect(describeSectorPath(200, 200, 100, 240, 660, 'clockwise')).toContain(circle);
+      expect(describeSectorPath(200, 200, 100, 240, 599.5, 'clockwise')).not.toContain(circle);
+    });
   });
 });

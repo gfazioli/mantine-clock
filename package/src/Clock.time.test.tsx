@@ -1,10 +1,13 @@
 import { render } from '@mantine-tests/core';
 import { MantineProvider } from '@mantine/core';
 import { act, render as renderBare } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import dayjs from 'dayjs';
 import React from 'react';
-import { Clock, type ClockProps } from './Clock';
+import { Clock, type ClockProps, type ClockSector } from './Clock';
 import { createGeometry } from './geometry';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 
 const nameOf = (container: HTMLElement) =>
   container.querySelector('.mantine-Clock-root')!.getAttribute('aria-label');
@@ -291,5 +294,152 @@ describe('Clock time', () => {
       const { container } = render(<Clock value={invalid} running={false} timezone="UTC" />);
       expect(nameOf(container)).toBe('Clock showing 12:34:56');
     });
+  });
+});
+
+describe('Clock sectors', () => {
+  const geometry = createGeometry(400);
+  const sector = (from: number, to: number) =>
+    geometry.sectorPath(from, to, geometry.handLength(0.57), 'clockwise');
+  const wholeFace = sector(0, 360);
+
+  it.each([
+    ['11 hours', '08:00', '19:00', sector(240, 210)],
+    ['11 hours and 59 minutes', '08:00', '19:59', sector(240, 239.5)],
+    ['12 hours', '08:00', '20:00', wholeFace],
+    ['14 hours', '08:00', '22:00', wholeFace],
+    ['across noon', '11:00', '13:00', sector(330, 30)],
+    ['across midnight', '22:00', '06:00', sector(300, 180)],
+    ['13 hours across midnight', '20:00', '09:00', wholeFace],
+    ['a whole day', '00:00', '24:00', wholeFace],
+    ['two hours up to midnight', '22:00', '24:00', sector(300, 0)],
+    ['nothing between two equal times', '09:00', '09:00', sector(270, 270)],
+    ['nothing within a minute', '09:00:10', '09:00:50', sector(270, 270)],
+  ])('draws %s', (_name, from, to, expected) => {
+    for (const timezone of [undefined, 'Europe/Rome']) {
+      const { container, unmount } = render(<Clock timezone={timezone} sectors={[{ from, to }]} />);
+      expect(pathsOf(container)).toEqual([expected]);
+      unmount();
+    }
+  });
+
+  describe('with a pointer', () => {
+    // The stylesheet is not loaded in Jest: take the layers it closes to the pointer from the file,
+    // so that user-event meets them as a browser does
+    const css = readFileSync(path.join(process.cwd(), 'package/src/Clock.module.css'), 'utf8');
+    const closed = Array.from(
+      css.matchAll(/^\.(\w+) \{[^}]*pointer-events: none/gm),
+      ([, name]) => name
+    );
+    let style: HTMLStyleElement;
+
+    beforeEach(() => {
+      style = document.createElement('style');
+      style.textContent = closed.map((name) => `.${name} { pointer-events: none; }`).join('\n');
+      document.head.append(style);
+    });
+    afterEach(() => style.remove());
+
+    const setup = (props: Partial<ClockSector>, clockProps?: ClockProps) => {
+      const onClick = jest.fn();
+      const onHover = jest.fn();
+      const { container } = render(
+        <Clock
+          {...clockProps}
+          sectors={[{ from: '09:00', to: '10:30', onClick, onHover, ...props }]}
+        />
+      );
+      return { onClick, onHover, target: container.querySelector('.arcsLayer path')! };
+    };
+
+    it('reads the closed layers from the stylesheet', () => {
+      expect(closed).toEqual(expect.arrayContaining(['glassWrapper', 'arcsLayer']));
+    });
+
+    it.each(['circle', 'rounded-rect'] as const)(
+      'clicks an interactive sector (%s)',
+      async (shape) => {
+        const { onClick, onHover, target } = setup({ interactive: true }, { shape });
+        await userEvent.click(target);
+        expect(onClick).toHaveBeenCalledTimes(1);
+        expect(onHover).toHaveBeenLastCalledWith(expect.anything(), true);
+        await userEvent.unhover(target);
+        expect(onHover).toHaveBeenLastCalledWith(expect.anything(), false);
+      }
+    );
+
+    it('lets the pointer through a sector that is not interactive', async () => {
+      const { target } = setup({});
+      await expect(userEvent.click(target)).rejects.toThrow('pointer-events: none');
+    });
+  });
+});
+
+describe('Clock hands', () => {
+  const styleOf = (container: HTMLElement, part: string) =>
+    container.querySelector<HTMLElement>(`.mantine-Clock-${part}`)!.style;
+  const px = (value: string) => parseFloat(value);
+
+  /** The middle of the bottom edge of a hand, which it turns around */
+  const pivotOf = (container: HTMLElement, part: string) => {
+    const style = styleOf(container, part);
+    const [x, y = 0] = style.translate.split(' ').map(px);
+    expect([style.left, style.top, style.width, style.height].map(px).every(Number.isInteger)).toBe(
+      true
+    );
+    return [px(style.left) + px(style.width) / 2 + x, px(style.top) + px(style.height) + y];
+  };
+
+  it.each(Array.from({ length: 21 }, (_, i) => 100 + i * 15).concat([190, 204, 400]))(
+    'turns every hand around the middle of the center dot (size %i)',
+    (size) => {
+      for (const props of [{}, { shape: 'rounded-rect', aspectRatio: 1.21 }] as const) {
+        const { container, unmount } = render(<Clock size={size} {...props} />);
+        const dot = styleOf(container, 'centerDot');
+        const middle = [px(dot.left) + px(dot.width) / 2, px(dot.top) + px(dot.height) / 2];
+        for (const hand of ['hourHand', 'minuteHand', 'secondHandContainer']) {
+          expect(pivotOf(container, hand)).toEqual(middle);
+        }
+        const weight = styleOf(container, 'secondHandCounterweight');
+        const second = styleOf(container, 'secondHandContainer');
+        expect(px(weight.left) + px(weight.width) / 2).toBe(px(second.width) / 2);
+        unmount();
+      }
+    }
+  );
+
+  it('gives the pivot to the hands an app draws', () => {
+    const hand = jest.fn(() => null);
+    const { container } = render(
+      <Clock size={200} renderHourHand={hand} renderMinuteHand={hand} />
+    );
+    const [centerX, centerY] = pivotOf(container, 'secondHandContainer');
+    expect([centerX, centerY]).toEqual([100.5, 100.5]);
+    expect(hand).toHaveBeenCalled();
+    for (const [params] of hand.mock.calls as unknown as [object][]) {
+      expect(params).toMatchObject({ centerX, centerY });
+    }
+  });
+
+  it('turns around the exact center when the second hand is not its own', () => {
+    for (const props of [{ secondHandOpacity: 0 }, { renderSecondHand: () => null }]) {
+      const { container, unmount } = render(<Clock size={204} {...props} />);
+      const dot = styleOf(container, 'centerDot');
+      expect([px(dot.left) + px(dot.width) / 2, px(dot.top) + px(dot.height) / 2]).toEqual([
+        102, 102,
+      ]);
+      expect(pivotOf(container, 'hourHand')).toEqual([102, 102]);
+      unmount();
+    }
+  });
+
+  it('keeps the center dot when the second hand is hidden', () => {
+    const hidden = render(<Clock secondHandOpacity={0} />);
+    expect(hidden.container.querySelector('.mantine-Clock-secondHand')).not.toBeInTheDocument();
+    expect(styleOf(hidden.container, 'centerDot').opacity).toBe('1');
+
+    const faded = render(<Clock secondHandOpacity={0.4} />);
+    expect(styleOf(faded.container, 'centerDot').opacity).toBe('0.4');
+    expect(styleOf(faded.container, 'secondHand').opacity).toBe('0.4');
   });
 });
