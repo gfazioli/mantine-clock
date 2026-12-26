@@ -1,12 +1,13 @@
-import { useMounted } from '@mantine/hooks';
 import dayjs from 'dayjs';
 import isLeapYear from 'dayjs/plugin/isLeapYear.js';
 import timezonePlugin from 'dayjs/plugin/timezone.js';
 import utc from 'dayjs/plugin/utc.js';
 import weekOfYear from 'dayjs/plugin/weekOfYear.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { wallTime } from '../wall-time';
 
 dayjs.extend(utc);
+// Not used here any more, but an app that calls `dayjs.tz` may count on this package loading it
 dayjs.extend(timezonePlugin);
 dayjs.extend(weekOfYear);
 dayjs.extend(isLeapYear);
@@ -17,7 +18,7 @@ dayjs.extend(isLeapYear);
 export interface UseClockOptions {
   /** Whether the clock is active and updating. */
   enabled?: boolean;
-  /** The timezone to use for the clock. */
+  /** The timezone to use for the clock, `'UTC'` by default. An empty string, or a timezone the browser does not know, is the reader's own. */
   timezone?: string;
   /** The frequency (in milliseconds) at which the clock updates. Minimum 16ms. */
   updateFrequency?: number;
@@ -97,8 +98,7 @@ export function useClock({
   padMinutes = false,
   padHours = false,
 }: UseClockOptions): ClockData {
-  const mounted = useMounted();
-  const [time, setTime] = useState<dayjs.Dayjs | null>(null);
+  const [now, setNow] = useState<number | null>(null);
   const [isRunning, setIsRunning] = useState(false);
 
   // Clamp updateFrequency to minimum 16ms, fallback to 1000ms for non-finite values
@@ -107,49 +107,26 @@ export function useClock({
     : 1000;
 
   // Refs
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const initialEnabledRef = useRef(enabled); // Store initial enabled state - set once
 
-  // Initialize running state based on enabled when mounted
+  // The time is there from the first effect, running or not
   useEffect(() => {
-    if (!mounted) {
-      return;
-    }
-
-    // Initialize time immediately when mounted, regardless of running state
-    setTime(dayjs().tz(timezone));
-
-    if (enabled) {
-      setIsRunning(true);
-    } else {
-      setIsRunning(false);
-    }
-  }, [mounted, enabled, timezone]);
+    setNow(Date.now());
+    setIsRunning(enabled);
+  }, [enabled]);
 
   // Clock update logic
   useEffect(() => {
-    if (!mounted || !isRunning) {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
-      return;
+    if (!isRunning) {
+      return undefined;
     }
 
-    const updateClock = () => {
-      setTime(dayjs().tz(timezone));
-    };
+    const updateClock = () => setNow(Date.now());
 
     updateClock();
-    intervalRef.current = setInterval(updateClock, effectiveUpdateFrequency);
-
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
-    };
-  }, [mounted, isRunning, timezone, effectiveUpdateFrequency]);
+    const interval = setInterval(updateClock, effectiveUpdateFrequency);
+    return () => clearInterval(interval);
+  }, [isRunning, effectiveUpdateFrequency]);
 
   // Control functions
   const pause = useCallback(() => {
@@ -157,30 +134,19 @@ export function useClock({
   }, []);
 
   const resume = useCallback(() => {
-    if (!mounted) {
-      return;
-    }
     // Update time immediately when resuming
-    setTime(dayjs().tz(timezone));
+    setNow(Date.now());
     setIsRunning(true);
-  }, [mounted, timezone]);
+  }, []);
 
   const reset = useCallback(() => {
-    setIsRunning(false);
+    // Back to the current time and the initial enabled state
+    setNow(Date.now());
+    setIsRunning(initialEnabledRef.current);
+  }, []);
 
-    // Restore initial enabled state
-    if (initialEnabledRef.current) {
-      // If initially enabled, restart immediately with current time
-      setTime(dayjs().tz(timezone));
-      setIsRunning(true);
-    } else {
-      // If initially disabled, set to current time but stay paused
-      setTime(dayjs().tz(timezone));
-    }
-  }, [timezone]);
-
-  // Return static values when disabled or during SSR
-  if (!mounted || !time) {
+  // Nothing to read yet, on the server and until the first effect
+  if (now === null) {
     return {
       year: 0,
       month: 1,
@@ -202,15 +168,19 @@ export function useClock({
     };
   }
 
-  const year = time.year();
-  const month = time.month() + 1; // Months are 0-indexed in dayjs
-  const day = time.date();
-  const week = time.week();
-  const isLeap = time.isLeapYear();
-  const rawHours = time.hour();
-  const rawMinutes = time.minute();
-  const rawSeconds = time.second();
-  const milliseconds = time.millisecond();
+  const {
+    year,
+    month,
+    day,
+    hour: rawHours,
+    minute: rawMinutes,
+    second: rawSeconds,
+    millisecond: milliseconds,
+  } = wallTime(new Date(now), timezone);
+  // Read as UTC, where every date has every hour
+  const date = dayjs.utc(Date.UTC(year, month - 1, day));
+  const week = date.week();
+  const isLeap = date.isLeapYear();
 
   let displayHours = rawHours;
   let amPm: 'AM' | 'PM' | undefined;

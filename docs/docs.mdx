@@ -18,7 +18,8 @@ export const hooksData = {
       timezone: {
         name: 'timezone',
         type: { name: 'string' },
-        description: 'The timezone to use for the clock',
+        description:
+          "The timezone to use for the clock. An empty string, or a timezone the browser does not know, is the reader's own",
         required: false,
         defaultValue: { value: "'UTC'" },
       },
@@ -458,7 +459,7 @@ export const hooksData = {
 
 <InstallScript packages="@gfazioli/mantine-clock dayjs" />
 
-`dayjs` is a peer dependency: the clocks read and convert the time with it (its `utc` and `timezone` plugins), so install it alongside if your app does not have it yet.
+`dayjs` is a peer dependency: `value` accepts its dates and `useClock` counts the weeks with it, so install it alongside if your app does not have it yet.
 
 After installation import package styles at the root of your application:
 
@@ -558,19 +559,19 @@ Enable with the following props:
 >   - Parsing: only the seconds field determines the start on the seconds dial (0–59). Hours and minutes in the string are ignored for this arc. With Date, the start second is taken from the Date in the clock timezone.
 >   - Examples: "12:00:45" -> 45s mark; new Date('2025-08-26T10:00:30Z') -> 30s mark (in the component timezone).
 > - minutesArcFrom
->   - Precision: minutes with optional fractional part from seconds.
+>   - Precision: whole minutes, as the minute hand.
 >   - Accepted: string "HH:mm" or "HH:mm:ss", or Date.
->   - Parsing: start minute = mm + (ss/60 when seconds present). Hours are ignored. With Date, start minute = minutes + seconds/60 in the clock timezone.
->   - Examples: "12:07" -> 7-minute mark; "12:07:30" -> 7.5-minute mark.
+>   - Parsing: start minute = mm. Hours and seconds are ignored. With Date, the start minute is taken from the Date in the clock timezone.
+>   - Examples: "12:07" -> 7-minute mark; "12:07:30" -> 7-minute mark.
 > - hoursArcFrom
->   - Precision: hour-hand position on a 12-hour dial with fractional offset from minutes (and seconds if provided).
+>   - Precision: hour-hand position on a 12-hour dial with fractional offset from minutes.
 >   - Accepted: string "HH:mm" or "HH:mm:ss", or Date.
->   - Parsing: start hour = (HH % 12) + (mm/60) + (ss/3600). With Date, values are read in the clock timezone.
+>   - Parsing: start hour = (HH % 12) + (mm/60). With Date, values are read in the clock timezone.
 >   - Examples: "12:10" -> slightly past 12 (10 minutes shifts the start by 10/60 of the hour); "3:30" -> halfway between 3 and 4; "15:00" -> same as "3:00".
 > - Timezone
 >   - Date inputs are interpreted in the component's timezone (timezone prop). Time strings are treated as literal time-of-day fields according to the rules above (not absolute timestamps).
 > - Validation
->   - Ranges: HH 0–23 (wrapped to 12h), mm 0–59, ss 0–59. Invalid strings are ignored—use strict formats with optional leading zeros.
+>   - Ranges: HH 0–23 (wrapped to 12h), mm 0–59, ss 0–59. An arc whose start is given but is not a time is not drawn; without a start it begins at 12 o'clock.
 
 ## Time Sectors
 
@@ -639,7 +640,7 @@ The timezone prop accepts any valid IANA timezone identifier. Some common exampl
 - **Asia**: `'Asia/Tokyo'`, `'Asia/Shanghai'`, `'Asia/Singapore'`, `'Asia/Dubai'`
 - **Oceania**: `'Australia/Sydney'`, `'Australia/Melbourne'`, `'Pacific/Auckland'`
 
-When no timezone is specified, the clock displays the local time of the user's system.
+When no timezone is specified, the clock displays the local time of the user's system. A name the browser does not know, a typo for example, does the same and warns in development.
 
 ### Usage Examples
 

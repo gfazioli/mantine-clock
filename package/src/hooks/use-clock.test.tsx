@@ -172,6 +172,31 @@ describe('useClock', () => {
     expect(result.current.year).toBeGreaterThanOrEqual(2024);
   });
 
+  // --- Timezone ---
+
+  it('reads UTC by default and the reader timezone for an empty string', () => {
+    const utc = renderHook(() => callHook({}));
+    expect(utc.result.current.hours).toBe(14);
+
+    const reader = renderHook(() => callHook({ timezone: '' }));
+    expect(reader.result.current.hours).toBe(new Date().getHours());
+  });
+
+  it('reads the timezone on the day the clocks of the reader change', () => {
+    // New York skips 02:00-03:00 on this day, Rome does not
+    jest.setSystemTime(new Date('2026-03-08T01:30:00.000Z'));
+    const { result } = renderHook(() => callHook({ timezone: 'Europe/Rome' }));
+    expect(result.current).toMatchObject({
+      year: 2026,
+      month: 3,
+      day: 8,
+      week: 11,
+      isLeap: false,
+      hours: 2,
+      minutes: 30,
+    });
+  });
+
   // --- updateFrequency validation ---
 
   it('clamps updateFrequency to minimum 16ms', () => {

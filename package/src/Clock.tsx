@@ -17,21 +17,16 @@ import {
   type StyleProp,
 } from '@mantine/core';
 import { useCallbackRef, useMergedRef } from '@mantine/hooks';
-import dayjs from 'dayjs';
-import timezone from 'dayjs/plugin/timezone.js';
-import utc from 'dayjs/plugin/utc.js';
+import type { Dayjs } from 'dayjs';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { defaultClockProps, parseTimeValue, round2 } from './clock-utils';
+import { defaultClockProps, pad, parseTimeValue, round2 } from './clock-utils';
 import { ClockCountdown } from './ClockCountdown';
 import { ClockDigital } from './ClockDigital';
 import { ClockFaceStatic } from './ClockFaceStatic';
 import { createGeometry } from './geometry';
 import { RealClock } from './RealClock';
+import { wallTime } from './wall-time';
 import classes from './Clock.module.css';
-
-// Extend dayjs with timezone support
-dayjs.extend(utc);
-dayjs.extend(timezone);
 
 // Common timezone strings for better IntelliSense
 export type Timezone =
@@ -185,14 +180,14 @@ export interface ClockBaseProps {
   /** Props for secondary hour numbers (1, 2, 4, 5, 7, 8, 10, 11) Text component */
   secondaryNumbersProps?: TextProps;
 
-  /** Timezone for displaying time in different countries (e.g., 'America/New_York', 'Europe/London', 'Asia/Tokyo') */
+  /** Timezone for displaying time in different countries (e.g., 'America/New_York', 'Europe/London', 'Asia/Tokyo'). Without it, or with one the browser does not know, the reader's own */
   timezone?: Timezone;
 
   /** Whether the clock should update in real time (default: `true`) */
   running?: boolean;
 
   /** Time value to display. Can be a string ("10:30", "18:15:07"), Date, or dayjs object. When running=true, this sets the starting time. When running=false and no value is provided, displays the current time. */
-  value?: string | Date | dayjs.Dayjs;
+  value?: string | Date | Dayjs;
 
   /** Custom aria-label for the clock. If not provided, a default label with the current time will be used. */
   ariaLabel?: string;
@@ -557,13 +552,8 @@ export const Clock = factory<ClockFactory>((_props) => {
     }
 
     const fireOnTimeChange = (now: Date) => {
-      const tz = timezone && timezone !== '' ? dayjs(now).tz(timezone) : dayjs(now);
-      onTimeChange({
-        hours: tz.hour(),
-        minutes: tz.minute(),
-        seconds: tz.second(),
-        milliseconds: tz.millisecond(),
-      });
+      const { hour, minute, second, millisecond } = wallTime(now, timezone);
+      onTimeChange({ hours: hour, minutes: minute, seconds: second, milliseconds: millisecond });
     };
 
     const updateTime = () => {
@@ -677,11 +667,9 @@ export const Clock = factory<ClockFactory>((_props) => {
   const effectiveTime = getEffectiveTime();
 
   // Build aria-label from the effective time
-  const timezoneTime =
-    timezone && timezone !== '' ? dayjs(effectiveTime).tz(timezone) : dayjs(effectiveTime);
+  const shown = wallTime(effectiveTime, timezone);
   const computedAriaLabel =
-    ariaLabel ||
-    `Clock showing ${String(timezoneTime.hour()).padStart(2, '0')}:${String(timezoneTime.minute()).padStart(2, '0')}:${String(timezoneTime.second()).padStart(2, '0')}`;
+    ariaLabel || `Clock showing ${pad(shown.hour)}:${pad(shown.minute)}:${pad(shown.second)}`;
 
   return (
     <Box

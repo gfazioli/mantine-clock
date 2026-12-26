@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 ## Project
-`@gfazioli/mantine-clock` — a Mantine 9 analog Clock component and time-management hooks (`useClock`, `useClockCountDown`) for React/Mantine. Supports live ticking, static display, timezone conversion (via dayjs), sector arcs, and extensive styling via Mantine's Styles API.
+`@gfazioli/mantine-clock` — a Mantine 9 analog Clock component and time-management hooks (`useClock`, `useClockCountDown`) for React/Mantine. Supports live ticking, static display, timezone conversion (via `Intl`), sector arcs, and extensive styling via Mantine's Styles API.
 
 ## Commands
 | Command | Purpose |
@@ -33,6 +33,7 @@ Yarn workspaces monorepo with two workspaces: `package/` (npm package) and `docs
 - **`RealClock.tsx`** — `React.memo` component handling live hand rotation, arc sectors, and SVG sector paths.
 - **`ClockDigital.tsx`** — Compound sub-component (`Clock.Digital`) for digital time display.
 - **`clock-utils.ts`** — Shared utilities: `parseTimeValue`, `round2`, `defaultClockProps`, layout constants.
+- **`wall-time.ts`** — What a clock in a timezone reads at an instant.
 - **`geometry.ts`** — Clock geometry calculations (tick positions, number positions, hand lengths, arc paths).
 - **`package/src/hooks/use-clock.ts`** — `useClock` hook returning formatted time data.
 - **`package/src/hooks/use-clock-count-down.ts`** — `useClockCountDown` hook for countdown timers.
@@ -50,8 +51,8 @@ The component renders a static shell (`!hasMounted`) to prevent hydration mismat
 ### CSS Variables
 All visual properties are exposed as `--clock-*` CSS custom properties resolved through `varsResolver`. Color props go through `parseThemeColor()`.
 
-### Timezone Support (dayjs)
-Both the component and hooks use dayjs with `utc` and `timezone` plugins — never use raw `Date` for timezone operations.
+### Timezone Support (`wall-time.ts`)
+Read an instant in a timezone only with `wallTime(date, timezone)`: one cached `Intl.DateTimeFormat` per zone, the reader's own time without a zone or with an unknown one. Never `dayjs.tz`, which goes through the reader's local dates and loses an hour on the day their clocks change, nor the local getters of a `Date`.
 
 ### Geometry System (`geometry.ts`)
 Calculates tick positions, number positions, hand lengths, and arc paths for the SVG clock face. This module is pure math with its own test file (`geometry.test.ts`).

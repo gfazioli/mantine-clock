@@ -1,7 +1,4 @@
 import { Box, GetStylesApi } from '@mantine/core';
-import dayjs from 'dayjs';
-import timezone from 'dayjs/plugin/timezone.js';
-import utc from 'dayjs/plugin/utc.js';
 import React, { useEffect, useState } from 'react';
 import type { ClockArcsProps, ClockBaseProps, ClockFactory } from './Clock';
 import {
@@ -18,10 +15,7 @@ import {
   secondAngleFromDate,
   type ClockGeometry,
 } from './geometry';
-
-// Extend dayjs with timezone support
-dayjs.extend(utc);
-dayjs.extend(timezone);
+import { wallTime } from './wall-time';
 
 interface RealClockProps extends ClockBaseProps, ClockArcsProps {
   time: Date;
@@ -75,17 +69,10 @@ export const RealClock = React.memo((props: RealClockProps) => {
     animateOnMountDuration,
   } = props;
 
-  // Use dayjs to handle timezone conversion
-  const timezoneTime = tz && tz !== '' ? dayjs(time).tz(tz) : dayjs(time);
-
-  const hours = timezoneTime.hour() % 12;
-  const minutes = timezoneTime.minute();
-  const seconds = timezoneTime.second();
-  const milliseconds = timezoneTime.millisecond();
-
   // Calculate angles for clock hands (12 o'clock = 0 degrees)
-  const hourAngle = hours * 30 + minutes * 0.5; // 30 degrees per hour + minute adjustment
-  const minuteAngle = minutes * 6; // 6 degrees per minute
+  const hourAngle = hourAngleFromDate(time, tz);
+  const minuteAngle = minuteAngleFromDate(time, tz);
+  const { second: seconds, millisecond: milliseconds } = wallTime(time, tz);
 
   // Calculate second hand angle based on behavior (B4: default is now 'tick')
   let secondAngle = 0;
@@ -154,11 +141,20 @@ export const RealClock = React.memo((props: RealClockProps) => {
     secondHandLength ?? defaultProps.secondHandLength!
   );
 
-  const centerSize = Math.round(size * CENTER_DOT_RATIO); // Center dot size
+  // Where an arc starts: `null` is 12 o'clock, `undefined` leaves the arc out, as a start that is
+  // not a time does
+  const arcStart = (enabled?: boolean, opacity = 1, from?: string | Date) => {
+    if (!enabled || opacity === 0) {
+      return undefined;
+    }
+    return from ? (parseTimeValue(from, tz) ?? undefined) : null;
+  };
+  const secondsStart = arcStart(withSecondsArc, secondsArcOpacity, secondsArcFrom);
+  const minutesStart = arcStart(withMinutesArc, minutesArcOpacity, minutesArcFrom);
+  const hoursStart = arcStart(withHoursArc, hoursArcOpacity, hoursArcFrom);
+  const hasArcs = [secondsStart, minutesStart, hoursStart].some((start) => start !== undefined);
 
-  const showSecArc = withSecondsArc === true && (secondsArcOpacity ?? 1) !== 0;
-  const showMinArc = withMinutesArc === true && (minutesArcOpacity ?? 1) !== 0;
-  const showHrArc = withHoursArc === true && (hoursArcOpacity ?? 1) !== 0;
+  const centerSize = Math.round(size * CENTER_DOT_RATIO); // Center dot size
 
   // Counterweight width using secondHandSize (B3)
   const counterweightWidth = round2(
@@ -194,7 +190,7 @@ export const RealClock = React.memo((props: RealClockProps) => {
           {/* Custom face content */}
           {faceContent && <Box {...getStyles('faceContent')}>{faceContent}</Box>}
           {/* Arcs layer (rendered above face, below hands) */}
-          {(showSecArc || showMinArc || showHrArc || (sectors && sectors.length > 0)) && (
+          {(hasArcs || (sectors && sectors.length > 0)) && (
             <svg
               {...getStyles('arcsLayer', {
                 style: { width: geometry.width, height: geometry.height },
@@ -255,10 +251,10 @@ export const RealClock = React.memo((props: RealClockProps) => {
                     </path>
                   );
                 })}
-              {showHrArc && (
+              {hoursStart !== undefined && (
                 <path
                   d={geometry.sectorPath(
-                    hourAngleFromDate(parseTimeValue(hoursArcFrom, tz) ?? null, tz),
+                    hourAngleFromDate(hoursStart, tz),
                     hourAngle,
                     calculatedHourHandLength,
                     hoursArcDirection
@@ -267,10 +263,10 @@ export const RealClock = React.memo((props: RealClockProps) => {
                   fillOpacity={round2(hoursArcOpacity ?? 1)}
                 />
               )}
-              {showMinArc && (
+              {minutesStart !== undefined && (
                 <path
                   d={geometry.sectorPath(
-                    minuteAngleFromDate(parseTimeValue(minutesArcFrom, tz) ?? null, tz),
+                    minuteAngleFromDate(minutesStart, tz),
                     minuteAngle,
                     calculatedMinuteHandLength,
                     minutesArcDirection
@@ -279,10 +275,10 @@ export const RealClock = React.memo((props: RealClockProps) => {
                   fillOpacity={round2(minutesArcOpacity ?? 1)}
                 />
               )}
-              {showSecArc && (
+              {secondsStart !== undefined && (
                 <path
                   d={geometry.sectorPath(
-                    secondAngleFromDate(parseTimeValue(secondsArcFrom, tz) ?? null, tz),
+                    secondAngleFromDate(secondsStart, tz),
                     secondAngle,
                     calculatedSecondHandLength,
                     secondsArcDirection
