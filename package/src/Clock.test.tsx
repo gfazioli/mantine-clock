@@ -297,17 +297,16 @@ describe('Clock', () => {
 
   // --- Cleanup ---
 
-  it('cleans up intervals on unmount', () => {
-    const clearIntervalSpy = jest.spyOn(global, 'clearInterval');
-    const { unmount } = render(<Clock />);
+  it.each(['tick', 'smooth'] as const)('leaves no timer behind on unmount (%s)', (behavior) => {
+    const { unmount } = render(<Clock secondHandBehavior={behavior} />);
 
     act(() => {
       jest.advanceTimersByTime(100);
     });
+    expect(jest.getTimerCount()).toBeGreaterThan(0);
 
     unmount();
-    expect(clearIntervalSpy).toHaveBeenCalled();
-    clearIntervalSpy.mockRestore();
+    expect(jest.getTimerCount()).toBe(0);
   });
 
   // --- New features ---

@@ -10,6 +10,10 @@ export const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 export const pad = (value: number, size = 2): string => String(value).padStart(size, '0');
 
+/** How often a second hand that ticks moves, in milliseconds */
+export const tickStep = (behavior?: string): number =>
+  behavior === 'tick-half' ? 500 : behavior === 'tick-high-freq' ? 125 : 1000;
+
 export const defaultClockProps = {
   size: 400,
   hourHandSize: 0.017,

@@ -4,6 +4,7 @@ import timezonePlugin from 'dayjs/plugin/timezone.js';
 import utc from 'dayjs/plugin/utc.js';
 import weekOfYear from 'dayjs/plugin/weekOfYear.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { startTicker } from '../ticker';
 import { wallTime } from '../wall-time';
 
 dayjs.extend(utc);
@@ -20,7 +21,7 @@ export interface UseClockOptions {
   enabled?: boolean;
   /** The timezone to use for the clock, `'UTC'` by default. An empty string, or a timezone the browser does not know, is the reader's own. */
   timezone?: string;
-  /** The frequency (in milliseconds) at which the clock updates. Minimum 16ms. */
+  /** The frequency (in milliseconds) at which the clock updates, on the whole multiples of it: 1000 changes on the second. Minimum 16ms. */
   updateFrequency?: number;
   /** Whether to use 24-hour format or 12-hour format. */
   use24Hours?: boolean;
@@ -124,8 +125,7 @@ export function useClock({
     const updateClock = () => setNow(Date.now());
 
     updateClock();
-    const interval = setInterval(updateClock, effectiveUpdateFrequency);
-    return () => clearInterval(interval);
+    return startTicker(effectiveUpdateFrequency, updateClock);
   }, [isRunning, effectiveUpdateFrequency]);
 
   // Control functions

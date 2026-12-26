@@ -7,6 +7,7 @@ import {
   defaultClockProps as defaultProps,
   parseTimeValue,
   round2,
+  tickStep,
 } from './clock-utils';
 import { ClockFaceStatic } from './ClockFaceStatic';
 import {
@@ -74,24 +75,12 @@ export const RealClock = React.memo((props: RealClockProps) => {
   const minuteAngle = minuteAngleFromDate(time, tz);
   const { second: seconds, millisecond: milliseconds } = wallTime(time, tz);
 
-  // Calculate second hand angle based on behavior (B4: default is now 'tick')
-  let secondAngle = 0;
-
-  switch (secondHandBehavior) {
-    case 'tick-half':
-      secondAngle = (seconds + Math.floor(milliseconds / 500) * 0.5) * 6;
-      break;
-    case 'tick-high-freq':
-      secondAngle = (seconds + Math.floor(milliseconds / 125) * 0.125) * 6;
-      break;
-    case 'smooth':
-      secondAngle = (seconds + milliseconds / 1000) * 6;
-      break;
-    case 'tick':
-    default:
-      secondAngle = seconds * 6;
-      break;
-  }
+  // A smooth second hand follows the milliseconds, the others move by whole steps
+  const step = tickStep(secondHandBehavior);
+  const secondAngle =
+    secondHandBehavior === 'smooth'
+      ? secondAngleFromDate(time, tz)
+      : (seconds + (Math.floor(milliseconds / step) * step) / 1000) * 6;
 
   // --- Mount animation (Phase 6) ---
   const [mountPhase, setMountPhase] = useState<'initial' | 'animating' | 'done'>(

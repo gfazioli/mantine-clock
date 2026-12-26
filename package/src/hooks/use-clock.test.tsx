@@ -197,6 +197,22 @@ describe('useClock', () => {
     });
   });
 
+  // --- Ticks ---
+
+  it('changes on the second, whenever it was mounted', () => {
+    const { result } = renderHook(() => callHook({}));
+    expect(result.current.seconds).toBe(45);
+    act(() => {
+      jest.advanceTimersByTime(876);
+    });
+    expect(result.current.seconds).toBe(45);
+    act(() => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(result.current.seconds).toBe(46);
+    expect(result.current.milliseconds).toBe(0);
+  });
+
   // --- updateFrequency validation ---
 
   it('clamps updateFrequency to minimum 16ms', () => {
