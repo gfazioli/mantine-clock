@@ -6,7 +6,7 @@ import { useState } from 'react';
 const code = `
 import { useState } from 'react';
 import { Clock } from '@gfazioli/mantine-clock';
-import { Button, Group } from '@mantine/core';
+import { Button, Group, Stack } from '@mantine/core';
 
 function Demo() {
   const [key, setKey] = useState(0);

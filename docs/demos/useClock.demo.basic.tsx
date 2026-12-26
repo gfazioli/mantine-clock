@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 const code = `
 import { useClock } from '@gfazioli/mantine-clock';
+import { Button, Group, Paper, Text, Title } from '@mantine/core';
 
 function Demo() {
   const clock = useClock({

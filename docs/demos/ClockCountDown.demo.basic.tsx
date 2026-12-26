@@ -4,6 +4,7 @@ import { MantineDemo } from '@mantinex/demo';
 
 const code = `
 import { useClockCountDown } from '@gfazioli/mantine-clock';
+import { Group, Paper, Text, Title } from '@mantine/core';
 
 function Demo() {
   const countdown = useClockCountDown({
@@ -72,6 +73,7 @@ export const basic: MantineDemo = {
 
 const shortCountdownCode = `
 import { useClockCountDown } from '@gfazioli/mantine-clock';
+import { Stack, Text } from '@mantine/core';
 
 function Demo() {
   const countdown = useClockCountDown({
@@ -122,6 +124,7 @@ export const shortCountdown: MantineDemo = {
 
 const specificDateCode = `
 import { useClockCountDown } from '@gfazioli/mantine-clock';
+import { Group, Paper, Text, Title } from '@mantine/core';
 
 function Demo() {
   // Countdown to end of today

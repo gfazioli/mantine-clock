@@ -4,6 +4,7 @@ import { MantineDemo } from '@mantinex/demo';
 
 const code = `
 import { useClock } from '@gfazioli/mantine-clock';
+import { Group, Paper, Stack, Text, Title } from '@mantine/core';
 
 function Demo() {
   
