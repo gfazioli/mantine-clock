@@ -1,5 +1,5 @@
 import { render } from '@mantine-tests/core';
-import { MantineProvider } from '@mantine/core';
+import { createTheme, MantineProvider } from '@mantine/core';
 import { act, render as renderBare } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import dayjs from 'dayjs';
@@ -441,5 +441,62 @@ describe('Clock hands', () => {
     const faded = render(<Clock secondHandOpacity={0.4} />);
     expect(styleOf(faded.container, 'centerDot').opacity).toBe('0.4');
     expect(styleOf(faded.container, 'secondHand').opacity).toBe('0.4');
+  });
+});
+
+describe('Clock with reduced motion', () => {
+  const original = window.matchMedia;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2026-01-15T12:34:56.000Z'));
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    window.matchMedia = original;
+  });
+
+  const setup = (reader: boolean, theme: boolean, props: ClockProps) => {
+    window.matchMedia = ((query: string) => ({
+      ...original(query),
+      matches: reader && query.includes('prefers-reduced-motion'),
+    })) as typeof window.matchMedia;
+    return render(
+      <MantineProvider theme={createTheme({ respectReducedMotion: theme })}>
+        <Clock timezone="UTC" {...props} />
+      </MantineProvider>
+    ).container;
+  };
+
+  /** How many positions the second hand takes in two seconds */
+  const positions = (container: HTMLElement) => {
+    const seen = new Set<number>();
+    for (let i = 0; i < 40; i++) {
+      advance(50);
+      seen.add(angleOf(container, 'secondHandContainer'));
+    }
+    return Array.from(seen);
+  };
+
+  it('ticks once a second instead of moving at every frame', () => {
+    const container = setup(true, true, { secondHandBehavior: 'smooth' });
+    expect(positions(container)).toEqual([336, 342, 348]);
+  });
+
+  it.each([
+    [true, false],
+    [false, true],
+  ])('stays smooth unless reader and theme both ask (%p, %p)', (reader, theme) => {
+    const container = setup(reader, theme, { secondHandBehavior: 'smooth' });
+    expect(positions(container).length).toBeGreaterThan(30);
+  });
+
+  it('shows the hands in place at once instead of swinging them', () => {
+    const still = setup(true, true, { animateOnMount: true });
+    expect(angleOf(still, 'secondHandContainer')).toBe(336);
+
+    const moving = setup(true, false, { animateOnMount: true });
+    expect(angleOf(moving, 'secondHandContainer')).toBe(0);
   });
 });

@@ -11,12 +11,13 @@ import {
   px,
   StylesApiProps,
   TextProps,
+  useMantineTheme,
   useMatches,
   useProps,
   useStyles,
   type StyleProp,
 } from '@mantine/core';
-import { useCallbackRef, useMergedRef } from '@mantine/hooks';
+import { useCallbackRef, useMergedRef, useReducedMotion } from '@mantine/hooks';
 import type { Dayjs } from 'dayjs';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -137,7 +138,7 @@ export interface ClockBaseProps {
   /** Opacity for the secondary hour numbers (0 = hidden, 1 = fully visible) */
   secondaryNumbersOpacity?: number;
 
-  /** Second hand movement behavior */
+  /** Second hand movement behavior. With reduced motion (the theme's `respectReducedMotion` and the reader's setting) `smooth` ticks once a second */
   secondHandBehavior?: 'tick' | 'smooth' | 'tick-half' | 'tick-high-freq';
 
   /** Mantine color for the seconds hand */
@@ -232,7 +233,7 @@ export interface ClockBaseProps {
   /** Custom content rendered on the clock face, between the background and ticks/hands */
   faceContent?: React.ReactNode;
 
-  /** Animate hands from 12:00 to current time on mount (default: false) */
+  /** Animate hands from 12:00 to current time on mount (default: false). Skipped with reduced motion (the theme's `respectReducedMotion` and the reader's setting) */
   animateOnMount?: boolean;
 
   /** Duration of mount animation in ms (default: 1000) */
@@ -366,6 +367,8 @@ export const Clock = factory<ClockFactory>((_props) => {
   const [hasMounted, setHasMounted] = useState(false);
   // How far a running clock is ahead of the present time, in milliseconds: 0 without a `value`
   const ahead = useRef(0);
+  const theme = useMantineTheme();
+  const reduceMotion = useReducedMotion() && theme.respectReducedMotion;
   const onTimeChange = useCallbackRef(_props.onTimeChange);
   const containerRef = useRef<HTMLDivElement>(null);
   const [measuredSize, setMeasuredSize] = useState<number | null>(null);
@@ -438,6 +441,8 @@ export const Clock = factory<ClockFactory>((_props) => {
     className,
     ...others
   } = props;
+
+  const behavior = reduceMotion && secondHandBehavior === 'smooth' ? 'tick' : secondHandBehavior;
 
   const getStyles = useStyles<ClockFactory>({
     name: 'Clock',
@@ -540,7 +545,7 @@ export const Clock = factory<ClockFactory>((_props) => {
 
     update();
 
-    if (secondHandBehavior === 'smooth') {
+    if (behavior === 'smooth') {
       let frame = requestAnimationFrame(function animate() {
         frame = requestAnimationFrame(animate);
         update();
@@ -548,8 +553,8 @@ export const Clock = factory<ClockFactory>((_props) => {
       return () => cancelAnimationFrame(frame);
     }
 
-    return startTicker(tickStep(secondHandBehavior), update);
-  }, [running, startKey, secondHandBehavior, timezone]);
+    return startTicker(tickStep(behavior), update);
+  }, [running, startKey, behavior, timezone]);
 
   // Prevent hydration mismatch by not rendering dynamic content during SSR
   if (!hasMounted) {
@@ -651,7 +656,7 @@ export const Clock = factory<ClockFactory>((_props) => {
         hourHandLength={hourHandLength}
         minuteHandLength={minuteHandLength}
         secondHandLength={secondHandLength}
-        secondHandBehavior={secondHandBehavior}
+        secondHandBehavior={behavior}
         secondHandOpacity={secondHandOpacity}
         minuteHandOpacity={minuteHandOpacity}
         hourHandOpacity={hourHandOpacity}
@@ -676,7 +681,7 @@ export const Clock = factory<ClockFactory>((_props) => {
         hoursArcOpacity={hoursArcOpacity}
         sectors={sectors}
         faceContent={faceContent}
-        animateOnMount={animateOnMount}
+        animateOnMount={animateOnMount && !reduceMotion}
         animateOnMountDuration={animateOnMountDuration}
         renderHourHand={renderHourHand}
         renderMinuteHand={renderMinuteHand}
