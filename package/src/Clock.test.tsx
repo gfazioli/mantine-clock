@@ -190,7 +190,7 @@ describe('Clock', () => {
 
     expect(hourHand).toHaveStyle('width: 8px'); // 400 * 0.02
     expect(minuteHand).toHaveStyle('width: 6px'); // 400 * 0.015
-    expect(secondHand?.parentElement).toHaveStyle('width: 3.2px'); // 400 * 0.008
+    expect(secondHand?.parentElement).toHaveStyle('width: 3px'); // 400 * 0.008, on whole pixels
   });
 
   it('applies custom hand lengths', () => {

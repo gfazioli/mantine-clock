@@ -579,6 +579,26 @@ The `sectors` prop accepts an array of time ranges that are rendered as coloured
 
 <Demo data={demos.sectorsDemo} />
 
+A sector goes from `from` to the next `to`, across noon and midnight too. The face holds twelve hours, so a sector of twelve hours or more covers all of it: `00:00` to `24:00` is the whole day, while two equal times draw nothing. A sector with a time that cannot be read is not drawn.
+
+Set `interactive` to make a sector a button: it answers to the pointer and to the keyboard with `onClick`, and to the pointer with `onHover`. The others let the pointer through.
+
+```tsx
+<Clock
+  sectors={[
+    {
+      from: '09:00',
+      to: '10:30',
+      color: 'rgba(59, 130, 246, 0.3)',
+      label: 'Meeting',
+      interactive: true,
+      onClick: (sector) => openMeeting(sector),
+      onHover: (sector, entering) => setHovered(entering ? sector : null),
+    },
+  ]}
+/>
+```
+
 ## Face Content
 
 Use the `faceContent` prop to render arbitrary React content at the centre of the clock face. This is useful for brand logos, labels, or additional information.

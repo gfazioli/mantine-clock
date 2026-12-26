@@ -702,3 +702,27 @@ export const TimeFormatsDemo: Story = {
     },
   },
 };
+
+export const Sectors: Story = {
+  args: {
+    size: 300,
+    sectors: [
+      { from: '09:00', to: '10:30', color: '#3b82f6', label: 'Meeting', interactive: true },
+      { from: '14:00', to: '16:00', color: '#f97316', label: 'Focus time' },
+    ],
+  },
+  render: (args) => (
+    <Group gap="xl">
+      <Clock {...args} />
+      <Clock {...args} sectors={[{ from: '08:00', to: '22:00', color: '#22c55e' }]} />
+    </Group>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'An interactive sector beside one that is not, and a sector longer than twelve hours.',
+      },
+    },
+  },
+};
