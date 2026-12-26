@@ -1,0 +1,1895 @@
+# @gfazioli/mantine-clock
+
+> React Clock components and hooks for Mantine with timezone support, countdown timers, customization options, and real-time updates.
+
+- Version: 4.3.0
+- Install: `npm install @gfazioli/mantine-clock`
+- Import: `import { Clock } from '@gfazioli/mantine-clock';`
+- Styles, required once at the root of the application, after `@mantine/core/styles.css`: `import '@gfazioli/mantine-clock/styles.css';`
+- Requires: @mantine/core >=9.0.0, @mantine/hooks >=9.0.0, dayjs ^1.11.13, react ^18.x || ^19.x, react-dom ^18.x || ^19.x
+- Documentation: https://gfazioli.github.io/mantine-clock/
+- Source: https://github.com/gfazioli/mantine-clock
+
+## Installation
+
+```bash
+npm install @gfazioli/mantine-clock dayjs
+```
+
+`dayjs` is a peer dependency: `value` accepts its dates and `useClock` counts the weeks with it, so install it alongside if your app does not have it yet.
+
+After installation import package styles at the root of your application:
+
+```tsx
+import '@gfazioli/mantine-clock/styles.css';
+```
+
+You can import styles within a layer `@layer mantine-clock` by importing `@gfazioli/mantine-clock/styles.layer.css` file.
+
+```tsx
+import '@gfazioli/mantine-clock/styles.layer.css';
+```
+
+## Usage
+
+The `Clock` component displays a clock with customizable hands, ticks, and numbers.
+
+```tsx
+import { Clock } from '@gfazioli/mantine-clock';
+
+function Demo() {
+  return (
+    <Clock />
+  );
+}
+```
+
+## Video tutorial
+
+[Add an analog clock to your page](https://www.youtube.com/watch?v=xk06G44ULBY): Install Clock, hang it on the wall of a kitchen in Rome, give it that time zone with timezone, turn it into a kitchen clock with a cream face and thick hands, write the hour beside it with onTimeChange, name it for screen readers with ariaLabel, and let the page go dark while the person you want to call is asleep.
+
+## Static Clock with Value
+
+The `Clock` component can display a static time using the `value` prop. When `running` is set to `false`, the clock will show the specified time without animation. If no `value` is provided, it displays the current time. The `value` prop accepts time strings in various formats or Date objects.
+
+```tsx
+import { Clock } from '@gfazioli/mantine-clock';
+import { Group, Stack, Text } from '@mantine/core';
+
+function Demo() {
+  return (
+    <Group justify="center" gap="xl">
+      <Stack align="center" gap="sm">
+        <Clock 
+          running={false} 
+          size={200}
+          primaryNumbersProps={{ c: 'gray.6', fw: 600 }}
+        />
+        <Text size="sm" c="dimmed" ta="center">
+          Default Static
+          <br />
+          (Current Time)
+        </Text>
+      </Stack>
+
+      <Stack align="center" gap="sm">
+        <Clock 
+          running={false} 
+          value="15:30" 
+          size={200}
+          primaryNumbersProps={{ c: 'blue.6', fw: 600 }}
+        />
+        <Text size="sm" c="dimmed" ta="center">
+          Static Time
+          <br />
+          15:30
+        </Text>
+      </Stack>
+
+      <Stack align="center" gap="sm">
+        <Clock 
+          running={false} 
+          value="09:45:30" 
+          size={200}
+          primaryNumbersProps={{ c: 'red.6', fw: 600 }}
+          secondHandColor="red.6"
+        />
+        <Text size="sm" c="dimmed" ta="center">
+          With Seconds
+          <br />
+          09:45:30
+        </Text>
+      </Stack>
+
+      <Stack align="center" gap="sm">
+        <Clock 
+          running={false} 
+          value={new Date(2024, 0, 1, 11, 25, 15)} 
+          size={200}
+          primaryNumbersProps={{ c: 'teal.6', fw: 600 }}
+        />
+        <Text size="sm" c="dimmed" ta="center">
+          Date Object
+          <br />
+          11:25:15
+        </Text>
+      </Stack>
+    </Group>
+  );
+}
+```
+
+## Running Clock with Initial Value
+
+You can also set an initial time value for a running clock. The clock will start from the specified time and continue running in real time. It starts again when `value` is another time: a `Date` written inline is a new object at every render, but the same time, so the clock goes on. To start it again from the same time, change its `key`.
+
+```tsx
+import { Clock } from '@gfazioli/mantine-clock';
+import { Group, Stack, Text } from '@mantine/core';
+
+function Demo() {
+  return (
+    <Group justify="center" gap="xl">
+      <Stack align="center" gap="sm">
+        <Clock 
+          value="08:00:00" 
+          size={200}
+          secondHandBehavior="smooth"
+          primaryNumbersProps={{ c: 'green.6', fw: 600 }}
+        />
+        <Text size="sm" c="dimmed" ta="center">
+          Starts at 08:00
+          <br />
+          (smooth animation)
+        </Text>
+      </Stack>
+
+      <Stack align="center" gap="sm">
+        <Clock 
+          value="14:30:45" 
+          size={200}
+          secondHandBehavior="tick"
+          primaryNumbersProps={{ c: 'violet.6', fw: 600 }}
+          secondHandColor="violet.6"
+        />
+        <Text size="sm" c="dimmed" ta="center">
+          Starts at 14:30:45
+          <br />
+          (tick animation)
+        </Text>
+      </Stack>
+
+      <Stack align="center" gap="sm">
+        <Clock 
+          value={new Date(2024, 0, 1, 16, 15, 30)} 
+          size={200}
+          secondHandBehavior="tick-half"
+          primaryNumbersProps={{ c: 'orange.6', fw: 600 }}
+        />
+        <Text size="sm" c="dimmed" ta="center">
+          From Date Object
+          <br />
+          (half-tick animation)
+        </Text>
+      </Stack>
+    </Group>
+  );
+}
+```
+
+## Clock Shapes
+
+By default the `Clock` renders as a circle. You can switch to a rounded-rectangle shape (Apple Watch style) using the `shape` prop. Control the corner radius with `borderRadius` and the vertical stretch with `aspectRatio`.
+
+```tsx
+import { Clock } from '@gfazioli/mantine-clock';
+import { Group } from '@mantine/core';
+
+function Demo() {
+  return (
+    <Group gap="xl" justify="center" align="center">
+      {/* Default circle */}
+      <Clock size={200} />
+
+      {/* Rounded rectangle (Apple Watch style) */}
+      <Clock
+        size={200}
+        shape="rounded-rect"
+        borderRadius={40}
+      />
+
+      {/* Taller aspect ratio */}
+      <Clock
+        size={200}
+        shape="rounded-rect"
+        aspectRatio={1.2}
+        borderRadius={30}
+      />
+    </Group>
+  );
+}
+```
+
+## Clock Hands
+
+The `Clock` component allows you to customize the appearance of the clock hands. You can set the color, size, and other properties of the hour, minute, and second hands.
+
+```tsx
+import { Clock } from '@gfazioli/mantine-clock';
+
+function Demo() {
+  return (
+    <Clock />
+  );
+}
+```
+
+## Custom Hand Rendering
+
+For full control over how hands are drawn, use the `renderHourHand`, `renderMinuteHand`, and `renderSecondHand` render props. Each receives `{ angle, length, centerX, centerY, width, clockSize }` and must return a React node.
+
+```tsx
+import { Clock } from '@gfazioli/mantine-clock';
+import { Group } from '@mantine/core';
+
+function Demo() {
+  return (
+    <Group justify="center">
+      <Clock
+        size={350}
+        renderSecondHand={({ angle, length, centerX, centerY }) => (
+          <svg
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              width: '100%',
+              height: '100%',
+              zIndex: 17,
+              pointerEvents: 'none',
+            }}
+          >
+            <line
+              x1={centerX}
+              y1={centerY}
+              x2={centerX + Math.sin((angle * Math.PI) / 180) * length}
+              y2={centerY - Math.cos((angle * Math.PI) / 180) * length}
+              stroke="var(--mantine-color-red-6)"
+              strokeWidth={2}
+              strokeLinecap="round"
+            />
+            <circle
+              cx={centerX + Math.sin((angle * Math.PI) / 180) * (length - 10)}
+              cy={centerY - Math.cos((angle * Math.PI) / 180) * (length - 10)}
+              r={4}
+              fill="var(--mantine-color-red-6)"
+            />
+          </svg>
+        )}
+      />
+    </Group>
+  );
+}
+```
+
+## Clock Numbers
+
+The `Clock` component can display numbers on the clock face. You can customize the font size, color, and visibility of the numbers.
+
+```tsx
+import { Clock } from '@gfazioli/mantine-clock';
+
+function Demo() {
+  return (
+    <Clock />
+  );
+}
+```
+
+## Clock Number Fonts
+
+The `Clock` component supports custom fonts for the numbers displayed on the clock face. You can choose from various font styles to match your design preferences.
+
+```tsx
+import { Clock } from '@gfazioli/mantine-clock';
+
+function Demo() {
+  return (
+    <Clock
+      primaryNumbersColor="blue"
+      primaryNumbersProps={{
+        ff: 'monospace',
+        fw: 900,
+        fz: 32,
+      }}
+      secondaryNumbersColor="gray"
+      secondaryNumbersProps={{
+        ff: 'monospace',
+        fw: 500,
+        fz: 16,
+      }}
+      styles={{
+        primaryNumber: {
+          textShadow: '0 4px 6px rgba(0, 0, 0, 0.3)',
+        },
+      }}
+    />
+  );
+}
+```
+
+## Arcs aligned to hands
+
+The `Clock` component can render sector arcs aligned with the current positions of seconds, minutes, and hours hands. Each arc:
+
+- Starts from a reference time (`secondsArcFrom`, `minutesArcFrom`, `hoursArcFrom`)
+- Ends at the current hand position
+- Supports direction: `clockwise` or `counterClockwise`
+- Has independent color and opacity
+- Uses the corresponding hand length for its radius, so arcs never exceed the hand
+
+Enable with the following props:
+
+- `withSecondsArc`, `secondsArcFrom`, `secondsArcDirection`, `secondsArcColor`, `secondsArcOpacity`
+- `withMinutesArc`, `minutesArcFrom`, `minutesArcDirection`, `minutesArcColor`, `minutesArcOpacity`
+- `withHoursArc`, `hoursArcFrom`, `hoursArcDirection`, `hoursArcColor`, `hoursArcOpacity`
+
+```tsx
+import { Clock } from '@gfazioli/mantine-clock';
+
+function Demo() {
+  return (
+    <Clock
+      withSecondsArc
+      secondsArcFrom="12:00:00"
+      secondsArcColor="red.6"
+      secondsArcOpacity={0.6}
+      withMinutesArc
+      minutesArcFrom="12:00"
+      minutesArcColor="blue.6"
+      minutesArcOpacity={0.5}
+      withHoursArc
+      hoursArcFrom="12:00"
+      hoursArcDirection="counterClockwise"
+      hoursArcColor="teal.6"
+      hoursArcOpacity={0.4}
+    />
+  );
+}
+```
+
+> **Note**: — Arc start props: precision and accepted formats
+>
+> - secondsArcFrom
+>   - Precision: seconds.
+>   - Accepted: string "HH:mm:ss" or Date.
+>   - Parsing: only the seconds field determines the start on the seconds dial (0–59). Hours and minutes in the string are ignored for this arc. With Date, the start second is taken from the Date in the clock timezone.
+>   - Examples: "12:00:45" -> 45s mark; new Date('2025-08-26T10:00:30Z') -> 30s mark (in the component timezone).
+> - minutesArcFrom
+>   - Precision: whole minutes, as the minute hand.
+>   - Accepted: string "HH:mm" or "HH:mm:ss", or Date.
+>   - Parsing: start minute = mm. Hours and seconds are ignored. With Date, the start minute is taken from the Date in the clock timezone.
+>   - Examples: "12:07" -> 7-minute mark; "12:07:30" -> 7-minute mark.
+> - hoursArcFrom
+>   - Precision: hour-hand position on a 12-hour dial with fractional offset from minutes.
+>   - Accepted: string "HH:mm" or "HH:mm:ss", or Date.
+>   - Parsing: start hour = (HH % 12) + (mm/60). With Date, values are read in the clock timezone.
+>   - Examples: "12:10" -> slightly past 12 (10 minutes shifts the start by 10/60 of the hour); "3:30" -> halfway between 3 and 4; "15:00" -> same as "3:00".
+> - Timezone
+>   - Date inputs are interpreted in the component's timezone (timezone prop). Time strings are treated as literal time-of-day fields according to the rules above (not absolute timestamps).
+> - Validation
+>   - Ranges: HH 0–23 (wrapped to 12h), mm 0–59, ss 0–59. An arc whose start is given but is not a time is not drawn; without a start it begins at 12 o'clock.
+
+## Time Sectors
+
+The `sectors` prop accepts an array of time ranges that are rendered as coloured arcs on the clock face. Each sector has `from` and `to` times (in `"HH:MM"` format), a `color`, and an optional `label`.
+
+```tsx
+import { Clock } from '@gfazioli/mantine-clock';
+import { Group } from '@mantine/core';
+
+function Demo() {
+  return (
+    <Group justify="center">
+      <Clock
+        size={350}
+        sectors={[
+          { from: '09:00', to: '10:30', color: 'rgba(59, 130, 246, 0.3)', label: 'Meeting' },
+          { from: '12:00', to: '13:00', color: 'rgba(34, 197, 94, 0.3)', label: 'Lunch' },
+          { from: '14:00', to: '16:00', color: 'rgba(249, 115, 22, 0.3)', label: 'Focus Time' },
+        ]}
+      />
+    </Group>
+  );
+}
+```
+
+A sector goes from `from` to the next `to`, across noon and midnight too. The face holds twelve hours, so a sector of twelve hours or more covers all of it: `00:00` to `24:00` is the whole day, while two equal times draw nothing. A sector with a time that cannot be read is not drawn.
+
+Set `interactive` to make a sector a button: it answers to the pointer and to the keyboard with `onClick`, and to the pointer with `onHover`. The others let the pointer through.
+
+```tsx
+<Clock
+  sectors={[
+    {
+      from: '09:00',
+      to: '10:30',
+      color: 'rgba(59, 130, 246, 0.3)',
+      label: 'Meeting',
+      interactive: true,
+      onClick: (sector) => openMeeting(sector),
+      onHover: (sector, entering) => setHovered(entering ? sector : null),
+    },
+  ]}
+/>
+```
+
+## Face Content
+
+Use the `faceContent` prop to render arbitrary React content at the centre of the clock face. This is useful for brand logos, labels, or additional information.
+
+```tsx
+import { Clock } from '@gfazioli/mantine-clock';
+import { Group, Text } from '@mantine/core';
+
+function Demo() {
+  return (
+    <Group justify="center">
+      <Clock
+        size={300}
+        faceContent={
+          <Text size="xs" c="dimmed" style={{ marginTop: 80 }}>
+            SWISS MADE
+          </Text>
+        }
+      />
+    </Group>
+  );
+}
+```
+
+## Mount Animation
+
+The `Clock` component supports an entrance animation when it first mounts. Enable it with the `animateOnMount` prop. You can control the animation duration with `animateOnMountDuration` (in milliseconds).
+
+```tsx
+import { useState } from 'react';
+import { Clock } from '@gfazioli/mantine-clock';
+import { Button, Group, Stack } from '@mantine/core';
+
+function Demo() {
+  const [key, setKey] = useState(0);
+
+  return (
+    <Stack align="center" gap="md">
+      <Clock
+        key={key}
+        size={300}
+        animateOnMount
+        animateOnMountDuration={1500}
+      />
+      <Button onClick={() => setKey((k) => k + 1)} variant="light">
+        Remount Clock
+      </Button>
+    </Stack>
+  );
+}
+```
+
+## Reduced Motion
+
+The clock follows the same rule as Mantine's own components: when the theme sets [`respectReducedMotion`](https://mantine.dev/theming/theme-object/) and the reader asks the system for reduced motion, a `smooth` second hand ticks once a second and `animateOnMount` puts the hands in place at once. Without `respectReducedMotion`, which is off by default, nothing changes.
+
+```tsx
+import { createTheme, MantineProvider } from '@mantine/core';
+
+const theme = createTheme({ respectReducedMotion: true });
+```
+
+## Responsive Size
+
+The `size` prop supports responsive values via Mantine's breakpoint objects. You can pass a single value or an object with breakpoint keys to change the clock size at different screen widths:
+
+```tsx
+// Fixed size
+<Clock size={200} />
+<Clock size="lg" />
+
+// Responsive size — changes at breakpoints
+<Clock size={{ base: "sm", md: 400, lg: "xl" }} />
+
+// Auto size — fills the parent container
+<Clock size="auto" />
+```
+
+`Clock.Digital` also supports responsive `size` and `gap` props using the same pattern:
+
+```tsx
+<Clock.Digital
+  size={{ base: 'xs', md: 'md', lg: 'xl' }}
+  gap={{ base: 2, md: 8 }}
+/>
+```
+
+```tsx
+import { useState } from 'react';
+import { Clock } from '@gfazioli/mantine-clock';
+import { Box, Slider, Stack, Text } from '@mantine/core';
+
+function Demo() {
+  const [containerWidth, setContainerWidth] = useState(400);
+
+  return (
+    <Stack gap="md">
+      <Text size="sm">Container width: {containerWidth}px</Text>
+      <Slider
+        value={containerWidth}
+        onChange={setContainerWidth}
+        min={150}
+        max={600}
+        step={10}
+      />
+      <Box
+        style={{
+          width: containerWidth,
+          height: 300,
+          border: '1px dashed var(--mantine-color-dimmed)',
+          borderRadius: 8,
+          margin: '0 auto',
+        }}
+      >
+        <Clock size="auto" />
+      </Box>
+    </Stack>
+  );
+}
+```
+
+## Timezone Support
+
+The `Clock` component supports displaying time in different timezones around the world. Use the `timezone` prop to specify a timezone string, allowing you to create world clocks or display time for specific regions.
+
+```tsx
+import { Clock } from '@gfazioli/mantine-clock';
+
+function Demo() {
+  return (
+    <Clock timezone="UTC" />
+  );
+}
+```
+
+### World Clocks Example
+
+Here's an example showing multiple clocks displaying time in different regions simultaneously:
+
+```tsx
+import { Clock } from '@gfazioli/mantine-clock';
+import { Group, Stack, Text } from '@mantine/core';
+
+// This demo showcases the usage of the Clock component from the @gfazioli/mantine-clock package.
+// It displays world clocks for different timezones, allowing users to see the current time in various locations.
+
+function Demo() {
+  return (
+    <Group grow>
+      <Stack align="center">
+        <Clock timezone="America/New_York" size={200} />
+        <Text fw={600} c="dimmed">
+          New York
+        </Text>
+      </Stack>
+
+      <Stack align="center">
+        <Clock timezone="Europe/London" size={200} />
+        <Text fw={600} c="dimmed">
+          London
+        </Text>
+      </Stack>
+
+      <Stack align="center">
+        <Clock timezone="Asia/Tokyo" size={200} />
+        <Text fw={600} c="dimmed">
+          Tokyo
+        </Text>
+      </Stack>
+    </Group>
+  );
+}
+```
+
+### Supported Timezones
+
+The timezone prop accepts any valid IANA timezone identifier. Some common examples include:
+
+- **UTC**: `'UTC'` - Coordinated Universal Time
+- **Americas**: `'America/New_York'`, `'America/Los_Angeles'`, `'America/Chicago'`, `'America/Toronto'`
+- **Europe**: `'Europe/London'`, `'Europe/Berlin'`, `'Europe/Paris'`, `'Europe/Rome'`
+- **Asia**: `'Asia/Tokyo'`, `'Asia/Shanghai'`, `'Asia/Singapore'`, `'Asia/Dubai'`
+- **Oceania**: `'Australia/Sydney'`, `'Australia/Melbourne'`, `'Pacific/Auckland'`
+
+When no timezone is specified, the clock displays the local time of the user's system. A name the browser does not know, a typo for example, does the same and warns in development.
+
+### Usage Examples
+
+```tsx
+import { Clock } from '@gfazioli/mantine-clock';
+
+function Demo() {
+  return (
+    <div>
+      {/* Display Tokyo time */}
+      <Clock timezone="Asia/Tokyo" />
+
+      {/* Display New York time */}
+      <Clock timezone="America/New_York" />
+
+      {/* Display UTC time */}
+      <Clock timezone="UTC" />
+
+      {/* Display local time (default) */}
+      <Clock />
+    </div>
+  );
+}
+```
+
+## onTimeChange Callback
+
+The `onTimeChange` callback fires on every tick with the time the hands show, a running `value` included. This is useful for synchronising external state or triggering side effects based on the displayed time.
+
+```tsx
+import { useState } from 'react';
+import { Clock } from '@gfazioli/mantine-clock';
+
+function Demo() {
+  const [time, setTime] = useState('');
+
+  return (
+    <>
+      <Clock
+        size={200}
+        onTimeChange={({ hours, minutes, seconds }) => {
+          setTime(`${hours}:${minutes}:${seconds}`);
+        }}
+      />
+      <p>Current time: {time}</p>
+    </>
+  );
+}
+```
+
+## Styling with ClassNames
+
+The `Clock` component supports extensive customization through the `classNames` prop, allowing you to style every part of the clock using CSS modules or custom CSS classes. This approach gives you complete control over the clock's appearance.
+
+### Available ClassNames
+
+The `Clock` component exposes the following classNames for styling:
+
+- `root` - Root element of the clock component
+- `clockContainer` - Main clock container
+- `glassWrapper` - Glass wrapper with shadow effects
+- `clockFace` - Clock face containing all visual elements
+- `hourMarks` - Container for hour marks and numbers
+- `hourTick` - Hour tick marks (12 positions)
+- `minuteTick` - Minute tick marks (60 positions, excluding hour positions)
+- `number` - Base styles for hour numbers (1-12)
+- `primaryNumber` - Primary hour numbers (12, 3, 6, 9)
+- `secondaryNumber` - Secondary hour numbers (1, 2, 4, 5, 7, 8, 10, 11)
+- `hand` - Base styles for clock hands
+- `hourHand` - Hour hand specific styles
+- `minuteHand` - Minute hand specific styles
+- `secondHandContainer` - Container for second hand and counterweight
+- `secondHand` - Second hand specific styles
+- `secondHandCounterweight` - Second hand counterweight
+- `centerBlur` - Center blur effect
+- `centerDot` - Center dot at the pivot point
+
+### Neon Theme Example
+
+The following example demonstrates a complete custom theme using CSS modules with neon effects, animations, and modern styling techniques:
+
+`Demo.tsx`:
+
+```tsx
+import { Clock } from '@gfazioli/mantine-clock';
+import { Stack, Text, Title } from '@mantine/core';
+import classes from './Clock.demo.classNames.module.css';
+
+function Demo() {
+  return (
+    <Stack align="center" justify="center">
+      <Title order={4} ta="center" mb="xs">
+        Neon Cyber Clock Theme
+      </Title>
+      <Text size="sm" c="dimmed" ta="center" mb="md">
+        Custom styling using CSS modules and classNames prop
+      </Text>
+      <Clock
+        size={200}
+        secondHandBehavior="smooth"
+        classNames={{
+          glassWrapper: classes.glassWrapper,
+          clockFace: classes.clockFace,
+          hourTick: classes.hourTick,
+          minuteTick: classes.minuteTick,
+          primaryNumber: classes.primaryNumber,
+          secondaryNumber: classes.secondaryNumber,
+          hourHand: classes.hourHand,
+          minuteHand: classes.minuteHand,
+          secondHand: classes.secondHand,
+          secondHandCounterweight: classes.secondHandCounterweight,
+          centerDot: classes.centerDot,
+          centerBlur: classes.centerBlur,
+        }}
+      />
+    </Stack>
+  );
+}
+```
+
+`Clock.demo.classNames.module.css`:
+
+```css
+/* Clock.demo.classNames.module.css */
+
+.glassWrapper {
+  background: radial-gradient(circle, #1a1a2e 0%, #0f3460 100%);
+  animation: neon-pulse 3s ease-in-out infinite;
+}
+
+.clockFace {
+  background: radial-gradient(circle, rgba(0, 212, 255, 0.1) 0%, transparent 70%);
+}
+
+.hourTick {
+  background: linear-gradient(to bottom, #00d4ff, #0099cc);
+  width: 4px !important;
+}
+
+.minuteTick {
+  background: rgba(0, 212, 255, 0.6);
+  box-shadow: 0 0 2px rgba(0, 212, 255, 0.3);
+}
+
+.primaryNumber {
+  color: #00d4ff !important;
+  font-weight: 700 !important;
+  text-shadow: 0 0 10px rgba(0, 212, 255, 0.8);
+  font-size: 1.2em !important;
+}
+
+.secondaryNumber {
+  color: #66b3ff !important;
+  font-weight: 500 !important;
+  text-shadow: 0 0 5px rgba(102, 179, 255, 0.6);
+}
+
+.hourHand {
+  background: linear-gradient(to top, #ff6b35, #f7931e) !important;
+  box-shadow: 0 0 8px rgba(255, 107, 53, 0.6);
+  width: 6px !important;
+}
+
+.minuteHand {
+  background: linear-gradient(to top, #00d4ff, #0099cc) !important;
+  box-shadow: 0 0 8px rgba(0, 212, 255, 0.6);
+  width: 4px !important;
+}
+
+.secondHand {
+  background: linear-gradient(to top, #ff0080, #ff4081) !important;
+  box-shadow: 0 0 10px rgba(255, 0, 128, 0.8);
+  width: 2px !important;
+}
+
+.secondHandCounterweight {
+  background: #ff0080 !important;
+  box-shadow: 0 0 8px rgba(255, 0, 128, 0.6);
+}
+
+.centerDot {
+  background: radial-gradient(circle, #ffffff, #00d4ff) !important;
+  box-shadow: 0 0 15px rgba(0, 212, 255, 0.8);
+  border: 2px solid #ffffff;
+}
+
+.centerBlur {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.3), transparent) !important;
+}
+
+@keyframes neon-pulse {
+  0%, 100% { 
+    box-shadow: 
+      0 0 20px rgba(0, 212, 255, 0.3),
+      inset 0 0 20px rgba(0, 212, 255, 0.1);
+  }
+  50% { 
+    box-shadow: 
+      0 0 30px rgba(0, 212, 255, 0.5),
+      inset 0 0 30px rgba(0, 212, 255, 0.2);
+  }
+}
+```
+
+## Styles API
+
+`Clock` supports [Styles API](https://mantine.dev/styles/styles-api/), you can add styles to any inner element of the component with `classNames` prop. Follow [Styles API](https://mantine.dev/styles/styles-api/) documentation to learn more.
+
+You can customize the appearance of the `Clock` component using the Styles API. This allows you to modify styles for various parts of the component, such as hands, tick marks, numbers, center dot, and more.
+
+```tsx
+import { Clock } from '@gfazioli/mantine-clock';
+
+function Demo() {
+  return (
+    <Clock />
+  );
+}
+```
+
+## Hooks
+
+### useClock Hook
+
+The `useClock` hook provides real-time clock data with support for timezones, formatting options, and update frequency control. This hook is perfect for creating digital clocks, displaying time information, or building custom time-based components.
+
+```tsx
+import { useClock } from '@gfazioli/mantine-clock';
+import { Button, Group, Paper, Text, Title } from '@mantine/core';
+
+function Demo() {
+  const clock = useClock({
+    enabled: false, // Start paused
+    timezone: 'Europe/Rome',
+    use24Hours: true,
+    padHours: true,
+    padMinutes: true,
+    padSeconds: true,
+    updateFrequency: 1000,
+  });
+
+  return (
+    <Paper p="md" withBorder>
+      <Title order={4} mb="xs">Digital Clock with Controls</Title>
+      <Text fw={700} size="xl" mb="xs">
+        {clock.formattedHours}:{clock.formattedMinutes}:{clock.formattedSeconds}
+      </Text>
+      <Text size="sm" c="dimmed" mb="xs">
+        {clock.day}/{clock.month}/{clock.year} - Week {clock.week}
+      </Text>
+      <Text size="xs" c="dimmed" mb="sm">
+        Status: {clock.isRunning ? 'Running' : 'Paused'} | Leap Year: {clock.isLeap ? 'Yes' : 'No'}
+      </Text>
+
+      <Group gap="xs">
+        <Button size="xs" onClick={clock.resume} disabled={clock.isRunning}>
+          Start
+        </Button>
+        <Button size="xs" onClick={clock.pause} disabled={!clock.isRunning} variant="outline">
+          Pause
+        </Button>
+        <Button size="xs" onClick={clock.resume} disabled={clock.isRunning} variant="light">
+          Resume
+        </Button>
+        <Button size="xs" onClick={clock.reset} variant="subtle">
+          Reset
+        </Button>
+      </Group>
+    </Paper>
+  );
+}
+```
+
+#### World Clocks with useClock
+
+You can use multiple instances of the `useClock` hook to display time in different timezones simultaneously:
+
+```tsx
+import { useClock } from '@gfazioli/mantine-clock';
+import { Group, Paper, Stack, Text, Title } from '@mantine/core';
+
+function Demo() {
+  
+  const newYork = useClock({ 
+    timezone: 'America/New_York', 
+    use24Hours: false,
+    padHours: true,
+    padMinutes: true,
+    padSeconds: true,
+  });
+  const london = useClock({ 
+    timezone: 'Europe/London', 
+    use24Hours: false,
+    padHours: true,
+    padMinutes: true,
+    padSeconds: true,
+  });
+  const tokyo = useClock({ 
+    timezone: 'Asia/Tokyo', 
+    use24Hours: false,
+    padHours: true,
+    padMinutes: true,
+    padSeconds: true,
+  });
+  const sydney = useClock({ 
+    timezone: 'Australia/Sydney', 
+    use24Hours: false,
+    padHours: true,
+    padMinutes: true,
+    padSeconds: true,
+  });
+
+  const ClockCard = ({ clock, city }: { clock: any; city: string }) => (
+    <Paper p="md" withBorder style={{ textAlign: 'center' }}>
+      <Title order={5} mb="xs">{city}</Title>
+      <Text fw={700} size="lg">
+        {clock.formattedHours}:{clock.formattedMinutes}:{clock.formattedSeconds} {clock.amPm}
+      </Text>
+      <Text size="sm" c="dimmed">
+        {clock.day}/{clock.month}/{clock.year}
+      </Text>
+    </Paper>
+  );
+
+  return (
+    <Stack gap="md">
+      <Group gap="md" grow>
+        <ClockCard clock={newYork} city="New York" />
+        <ClockCard clock={london} city="London" />
+        <ClockCard clock={tokyo} city="Tokyo" />
+        <ClockCard clock={sydney} city="Sydney" />
+      </Group>
+    </Stack>
+  );
+}
+```
+
+#### useClock API
+
+The `useClock` hook accepts the following options:
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `enabled` | `boolean` | `true` | Whether the clock is active and updating |
+| `timezone` | `string` | `'UTC'` | The timezone to use for the clock. An empty string, or a timezone the browser does not know, is the reader's own |
+| `updateFrequency` | `number` | `1000` | The frequency (in milliseconds) at which the clock updates, on its whole multiples: 1000 changes on the second |
+| `use24Hours` | `boolean` | `true` | Whether to use 24-hour format or 12-hour format |
+| `padSeconds` | `boolean` | `false` | Whether to pad single-digit seconds with a leading zero |
+| `padMinutes` | `boolean` | `false` | Whether to pad single-digit minutes with a leading zero |
+| `padHours` | `boolean` | `false` | Whether to pad single-digit hours with a leading zero |
+
+The hook returns an object with the following properties:
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `year` | `number` | required | The current year, 0 before the component is mounted |
+| `month` | `number` | required | The current month (1-12) |
+| `day` | `number` | required | The current day of the month |
+| `week` | `number` | required | The current week of the year |
+| `isLeap` | `boolean` | required | Whether the current year is a leap year |
+| `hours` | `number` | required | The current hour (adjusted for 12/24-hour format) |
+| `minutes` | `number` | required | The current minute |
+| `seconds` | `number` | required | The current second |
+| `formattedHours` | `string` | required | Formatted hour string with padding if enabled |
+| `formattedMinutes` | `string` | required | Formatted minute string with padding if enabled |
+| `formattedSeconds` | `string` | required | Formatted second string with padding if enabled |
+| `milliseconds` | `number` | required | The current millisecond |
+| `amPm` | `'AM' \| 'PM' \| undefined` | required | Whether the time is AM or PM (only when use24Hours is false) |
+| `isRunning` | `boolean` | required | Whether the clock is currently running and updating |
+| `pause` | `function` | required | Function to pause the clock |
+| `resume` | `function` | required | Function to resume a paused clock |
+| `reset` | `function` | required | Function to reset the clock to its initial state |
+
+Without a `timezone` the hook reads UTC; pass an empty string for the reader's own time, as `Clock.Digital` does.
+
+On the server, and until the first effect in the browser, there is no time to report: `year` is `0`, the other numbers are `0` or `1`, and the formatted strings are zeros. Check `year` to show a placeholder instead of midnight:
+
+```tsx
+const { year, formattedHours, formattedMinutes } = useClock({ timezone: '' });
+
+return <span>{year === 0 ? '--:--' : `${formattedHours}:${formattedMinutes}`}</span>;
+```
+
+#### Use case with Clock component
+
+While `useClock` reports the current time, you can still build a "start from a specific time" experience by treating the hook as a ticker and managing the displayed time in local state.
+
+This demo lets you pick hours, minutes, and seconds, then control the flow with Start, Pause, Resume and Reset. The `Clock` component receives the formatted `HH:MM:SS` value from state, while `useClock` provides a heartbeat on every second and the control methods.
+
+Key ideas:
+
+- `useClock({ enabled: false, updateFrequency: 1000 })` acts as a metronome when running: it ticks when the second changes, so the first tick comes within a second of Start.
+- Inputs set the displayed time. At every tick the state goes on by the seconds that have passed since the one before, so it stays right after the tab was in the background.
+- Reset returns the display to the selected inputs.
+
+```tsx
+import { useEffect, useRef, useState } from 'react';
+import { Clock, useClock } from '@gfazioli/mantine-clock';
+import { Button, Group, NumberInput, Paper, Stack, Text, Title } from '@mantine/core';
+
+function Demo() {
+  // Inputs to set a specific starting time
+  const [hours, setHours] = useState(10);
+  const [minutes, setMinutes] = useState(15);
+  const [seconds, setSeconds] = useState(0);
+  const start = hours * 3600 + minutes * 60 + seconds;
+
+  // Displayed time, in seconds: the inputs set it, the ticks move it on
+  const [time, setTime] = useState(start);
+  useEffect(() => setTime(start), [start]);
+
+  // Use useClock purely as a ticker/controls (does not dictate displayed time)
+  const clock = useClock({ enabled: false, updateFrequency: 1000 });
+
+  // At each tick, add the seconds that have passed since the last one
+  const last = useRef<number | null>(null);
+  useEffect(() => {
+    const second = Math.floor(Date.now() / 1000);
+    const passed = Math.max(0, second - (last.current ?? second));
+    last.current = clock.isRunning ? second : null;
+    if (clock.isRunning) {
+      setTime((current) => (current + passed) % 86400);
+    }
+  }, [clock.isRunning, clock.seconds]);
+
+  const value = [Math.floor(time / 3600), Math.floor(time / 60) % 60, time % 60]
+    .map((part) => String(part).padStart(2, '0'))
+    .join(':');
+
+  return (
+    <Paper p="md" withBorder>
+      <Group align="flex-start" gap="xl">
+        {/* Analog clock showing the set/running time */}
+        <Stack align="center" gap="md">
+          <Clock value={value} running={false} size={300} />
+          <Text size="sm" c="dimmed" ta="center">
+            Set a specific time, then Start/Pause/Resume
+          </Text>
+        </Stack>
+
+        {/* Controls */}
+        <Stack gap="md" flex={1}>
+          <Title order={4}>Specific Time</Title>
+
+          <Group gap="md">
+            <NumberInput
+              label="Hours"
+              value={hours}
+              onChange={(next) => setHours(Number(next) || 0)}
+              min={0}
+              max={23}
+              w={80}
+            />
+            <NumberInput
+              label="Minutes"
+              value={minutes}
+              onChange={(next) => setMinutes(Number(next) || 0)}
+              min={0}
+              max={59}
+              w={80}
+            />
+            <NumberInput
+              label="Seconds"
+              value={seconds}
+              onChange={(next) => setSeconds(Number(next) || 0)}
+              min={0}
+              max={59}
+              w={80}
+            />
+          </Group>
+
+          <Text fw={700} size="lg" ta="center">
+            {value}
+          </Text>
+
+          <Text size="sm" c="dimmed" ta="center">
+            Status: {clock.isRunning ? 'Running' : 'Paused'}
+          </Text>
+
+          <Group justify="center" gap="sm">
+            <Button onClick={clock.resume} disabled={clock.isRunning} variant="filled">
+              Start
+            </Button>
+            <Button onClick={clock.pause} disabled={!clock.isRunning} variant="outline">
+              Pause
+            </Button>
+            <Button onClick={clock.resume} disabled={clock.isRunning} variant="outline">
+              Resume
+            </Button>
+            <Button
+              onClick={() => {
+                clock.reset();
+                setTime(start);
+              }}
+              variant="light"
+            >
+              Reset
+            </Button>
+          </Group>
+        </Stack>
+      </Group>
+    </Paper>
+  );
+}
+```
+
+### useClockCountDown Hook
+
+The `useClockCountDown` hook provides real-time countdown functionality with support for target dates, duration-based countdowns, and completion callbacks. Perfect for creating countdown timers, event countdowns, or deadline trackers.
+
+```tsx
+import { useClockCountDown } from '@gfazioli/mantine-clock';
+import { Button, Group, Paper, Text, Title } from '@mantine/core';
+import { useState } from 'react';
+
+function Demo() {
+  const [hours, setHours] = useState(0);
+  const [minutes, setMinutes] = useState(1);
+  const [seconds, setSeconds] = useState(0);
+
+  const countdown = useClockCountDown({
+    enabled: false, // Start paused
+    restartOnStart: true, // Start runs it again once it has finished
+    hours,
+    minutes,
+    seconds,
+    padHours: true,
+    padMinutes: true,
+    padSeconds: true,
+    onCountDownCompleted: () => {
+      console.log('Countdown completed!');
+      alert('Time\'s up!');
+    },
+  });
+
+  return (
+    <Paper p="md" withBorder>
+      <Title order={4} mb="md">Countdown Timer</Title>
+      
+      <Text fw={700} size="xl" ta="center" mb="md" 
+            c={countdown.isCompleted ? 'red' : countdown.totalMilliseconds < 10000 ? 'orange' : undefined}>
+        {countdown.formattedHours}:{countdown.formattedMinutes}:{countdown.formattedSeconds}
+      </Text>
+      
+      <Text size="sm" c="dimmed" ta="center" mb="md">
+        Status: {countdown.isCompleted ? 'Completed!' : countdown.isRunning ? 'Running...' : 'Paused'}
+      </Text>
+      
+      <Group gap="xs" justify="center">
+        <Button onClick={countdown.start} disabled={countdown.isRunning}>
+          Start
+        </Button>
+        <Button onClick={countdown.pause} disabled={!countdown.isRunning} variant="outline">
+          Pause
+        </Button>
+        <Button onClick={countdown.resume} disabled={countdown.isRunning || countdown.isCompleted} variant="light">
+          Resume
+        </Button>
+        <Button onClick={countdown.reset} variant="subtle">
+          Reset
+        </Button>
+      </Group>
+    </Paper>
+  );
+}
+```
+
+#### Comparison with Mantine core useCountdown
+
+Since version 9.9, Mantine ships a [useCountdown](https://mantine.dev/hooks/use-countdown/) hook and a [Stat.Countdown](https://mantine.dev/core/stat/) display. The hook counts down to a date or from a duration, like `useClockCountDown`; `Stat.Countdown` displays a countdown to a date (a `Date` or a timestamp), with no duration mode and no controls. The table compares the countdown only, since core has no clock.
+
+| Capability | useClockCountDown | Core useCountdown / Stat.Countdown |
+| --- | --- | --- |
+| **Countdown on an analog clock face**: Pass the formatted hours, minutes and seconds to Clock as value, with running set to false, and the hands show the time left (see the reverse countdown demo below) — core shows the countdown as text | Yes | No |
+| **Zero-padded strings for each unit**: padDays, padHours, padMinutes and padSeconds (all false by default) fill formattedDays, formattedHours, formattedMinutes and formattedSeconds — core's hook returns numbers, padding comes only with the format of Stat.Countdown | Yes | No |
+| **Works with any Mantine 9**: The peer dependencies are @mantine/core and @mantine/hooks >=9.0.0, plus dayjs — useCountdown and Stat.Countdown need Mantine 9.9 or later, and nothing else | Yes | No |
+| **Countdown to a target date**: targetDate takes a Date, a date string or a timestamp in milliseconds in both, and the countdown starts by itself | Yes | Yes |
+| **Countdown from a duration**: hours, minutes and seconds here (one hour when none is set); countStart in milliseconds in core's hook (0 by default) — Stat.Countdown counts down to a date only | Yes | Yes |
+| **Start, pause, resume, reset and auto start**: start, pause, resume, reset and isRunning here, running by default (enabled: true); start, stop, reset and running in core's hook, where autoStart is true for targetDate and false for countStart. reset starts again here when enabled is true, and stops in core; changing enabled after mount pauses and resumes. Stat.Countdown has no controls | Yes | Yes |
+| **Days, hours, minutes, seconds and milliseconds**: days to milliseconds plus totalMilliseconds here; formatted.days to formatted.milliseconds plus count in core's hook. Hours stop at 23 in both, the rest goes to days | Yes | Yes |
+| **No drift in background tabs**: Both work out the time left from the system clock on every tick, so a throttled tab shows the right value at its next tick | Yes | Yes |
+| **Update interval and sub-second updates**: updateFrequency here (1000 ms by default, 16 ms at least); interval in core (1000 ms by default, 1 ms at least). Stat.Countdown switches to 34 ms by itself when its format shows fractions of a second | Yes | Yes |
+| **Completion callback**: onCountDownCompleted and an isCompleted flag here; onComplete in the hook and onFinish on Stat.Countdown in core. Both call it at once for a target already in the past | Yes | Yes |
+| **Ticks aligned to whole intervals**: Both report every tick on a grid of whole intervals, anchored to targetDate in target mode and to the start (or the last resume) in duration mode, so 5 seconds read 5, 4, 3, 2, 1, 0 and 0 arrives with completion; a tick more than half an interval late skips one value in both. Between whole seconds (a target's first value, a countdown paused mid-second, intervals under a second), core's hook rounds a target's first value up to the interval and Stat.Countdown rounds what it shows up; here the units round down, or up to the next whole second with roundUp, and totalMilliseconds stays exact | Yes | Yes |
+| **Callback on every tick**: onTick receives the milliseconds left on every tick, with 0 before the completion callback, in both hooks and on Stat.Countdown; a new function on every render does not restart the timer | Yes | Yes |
+| **Format string and a ready-made display**: Both take a dayjs-style format (D, H, m, s, S, literals in square brackets, HH:mm:ss by default); a unit missing from the format rolls into the next smaller one shown, so mm:ss shows 62 minutes as 62:00. Here the hook returns it as formatted and Clock.Countdown displays it, from a date or a duration; core formats only in Stat.Countdown, which counts down to a date and adds label, icon, prefix and suffix | Yes | Yes |
+| **Timestamp targets and invalid dates**: Both take a timestamp in milliseconds as targetDate. An invalid date gives 0, does not run and does not call the completion callback; it starts when the date becomes valid, and a running countdown whose date becomes invalid stops | Yes | Yes |
+| **Run again with start after it finishes**: start on a finished duration countdown runs it again from the full duration, and on an expired target does nothing and does not call the completion callback again. Opt-in here with restartOnStart (start does nothing after completion by default); the default in core's countStart mode | Yes | Yes |
+| **Time left in the server HTML and on the first paint**: Both hooks render a duration on the server and 0 for a target, which needs the client's clock, then set the time left before the first paint in the browser. This hook never reports completion before the end: a late tick never rounds onto it. Core's can complete up to half an interval early, when the last tick before the end runs that late (a throttled tab). Clock.Countdown and Stat.Countdown render an estimate of the time left until a date on the server | Yes | Yes |
+| **Keeps its place inside React Activity**: Hidden and shown again by React's Activity, both keep the same end time, stay paused when they were paused and call the completion callback once — here a running countdown also shows where it is as soon as it is shown again, where core waits for its next tick | Yes | Yes |
+
+**When to use which.** Reach for core `useCountdown` or `Stat.Countdown` for a countdown in an app already on Mantine 9.9 or later that needs nothing else from this package, or for a `Stat` card with a label and an icon. Reach for `useClockCountDown` to show the time left on a `Clock` face, for zero-padded strings for each unit, for a text display of a duration with `Clock.Countdown`, or when the app is on Mantine 9.0 to 9.8.
+
+#### Rounding
+
+Every tick lands on a whole interval, so a 5 second countdown reads 5, 4, 3, 2, 1 and reaches 0 when it completes. The time left can still fall between whole seconds: the first value of a target that is 3.4 seconds away, a countdown paused mid-second, or an `updateFrequency` under a second. By default `days`, `hours`, `minutes`, `seconds` and the formatted strings round down, as a stopwatch does, so the last second reads 0. With `roundUp` they round up to the next whole second, as a countdown display usually does: it starts at the full duration and shows 0 only on completion. `totalMilliseconds` and `milliseconds` stay exact either way.
+
+```tsx
+import { useClockCountDown } from '@gfazioli/mantine-clock';
+import { Button, Group, Paper, Stack, Text } from '@mantine/core';
+import { useState } from 'react';
+
+function Display({ title, countdown }: { title: string; countdown: ReturnType<typeof useClockCountDown> }) {
+  return (
+    <Paper p="md" withBorder ta="center">
+      <Text size="sm" c="dimmed">{title}</Text>
+      <Text fz={40} fw={700}>{countdown.seconds}</Text>
+      <Text size="xs" c="dimmed">{countdown.isRunning ? 'running' : 'completed'}</Text>
+    </Paper>
+  );
+}
+
+function Countdowns() {
+  // Four updates a second, so the time left is often between whole seconds
+  const roundedDown = useClockCountDown({ seconds: 5, updateFrequency: 250 });
+  const roundedUp = useClockCountDown({ seconds: 5, updateFrequency: 250, roundUp: true });
+
+  return (
+    <Group grow>
+      <Display title="Default" countdown={roundedDown} />
+      <Display title="roundUp" countdown={roundedUp} />
+    </Group>
+  );
+}
+
+function Demo() {
+  const [run, setRun] = useState(0);
+
+  return (
+    <Stack>
+      {/* A new key mounts both countdowns again, from 5 seconds */}
+      <Countdowns key={run} />
+      <Button onClick={() => setRun((current) => current + 1)}>Restart both</Button>
+    </Stack>
+  );
+}
+```
+
+#### Format string
+
+`formatted` holds the time left in `format`, `HH:mm:ss` by default, with dayjs-style tokens: `D`, `H`, `m` and `s` for days, hours, minutes and seconds, `S`, `SS` and `SSS` for tenths, hundredths and milliseconds, and text in square brackets kept as written. The number of letters sets the zero padding. A unit missing from the format rolls into the next smaller one shown, so `mm:ss` shows 62 minutes as `62:00` and `D[d] HH:mm:ss` shows 26 hours as `1d 02:00:00`, where `hours` alone stops at 23. Whole units round like the other fields, down or up with `roundUp`; a format with fractions shows the exact time, so pair it with an `updateFrequency` under a second.
+
+```tsx
+const { formatted } = useClockCountDown({ minutes: 90, format: 'mm:ss' }); // "90:00"
+const lap = useClockCountDown({ seconds: 10, format: 'ss.SS', updateFrequency: 50 }); // "10.00"
+```
+
+#### Callback on every tick
+
+`onTick` receives the time left in milliseconds on every tick, the same value the hook returns as `totalMilliseconds`, and `0` on the tick that completes, before `onCountDownCompleted`. Ticks land on whole intervals, but a tick that runs late, or a countdown resumed mid-second, can pass a milestone without landing on it, so a check such as `totalMilliseconds % 10_000 === 0` can miss one. Announce a milestone once the time left reaches it instead. This demo announces every tenth second that way, in an `aria-live` region, which screen readers read once, where the ticking value itself would be read on every change.
+
+```tsx
+import { useClockCountDown } from '@gfazioli/mantine-clock';
+import { Button, Group, Stack, Text } from '@mantine/core';
+import { useRef, useState } from 'react';
+
+function Demo() {
+  const [announcement, setAnnouncement] = useState('');
+  // The next ten-second mark to announce. A tick that runs late, or a run resumed mid-second,
+  // can pass a mark without landing on it, so announce the mark once the time left reaches it
+  const nextMark = useRef(20_000);
+
+  const countdown = useClockCountDown({
+    seconds: 30,
+    enabled: false,
+    padMinutes: true,
+    padSeconds: true,
+    onTick: (totalMilliseconds) => {
+      if (totalMilliseconds > 0 && totalMilliseconds <= nextMark.current) {
+        setAnnouncement(`${Math.ceil(totalMilliseconds / 1000)} seconds left`);
+        nextMark.current = Math.ceil(totalMilliseconds / 10_000) * 10_000 - 10_000;
+      }
+    },
+    onCountDownCompleted: () => setAnnouncement("Time's up"),
+  });
+
+  return (
+    <Stack align="center">
+      <Text fz={40} fw={700} ff="monospace">
+        {countdown.formattedMinutes}:{countdown.formattedSeconds}
+      </Text>
+      {/* Screen readers read each announcement once, not every tick */}
+      <Text aria-live="polite" c="dimmed">
+        {announcement || 'Every ten seconds is announced here'}
+      </Text>
+      <Group>
+        <Button onClick={countdown.start} disabled={countdown.isRunning || countdown.isCompleted}>
+          Start
+        </Button>
+        <Button
+          variant="default"
+          onClick={() => {
+            setAnnouncement('');
+            nextMark.current = 20_000;
+            countdown.reset();
+          }}
+        >
+          Reset
+        </Button>
+      </Group>
+    </Stack>
+  );
+}
+```
+
+#### Countdown to Specific Dates
+
+You can create countdowns to specific target dates using the `targetDate` option:
+
+```tsx
+import { useClockCountDown } from '@gfazioli/mantine-clock';
+import { Button, Group, Paper, Stack, Text, Title } from '@mantine/core';
+import { useState } from 'react';
+
+const DAY = 24 * 60 * 60 * 1000;
+
+function CountdownCard({
+  countdown,
+  title,
+  emoji,
+}: {
+  countdown: ReturnType<typeof useClockCountDown>;
+  title: string;
+  emoji: string;
+}) {
+  return (
+    <Paper p="md" withBorder style={{ textAlign: 'center' }}>
+      <Title order={5} mb="xs">
+        {emoji} {title}
+      </Title>
+      {countdown.isCompleted ? (
+        <Text fw={700} size="lg" c="green">
+          🎉 Event has arrived! 🎉
+        </Text>
+      ) : (
+        <>
+          <Text fw={700} size="lg" mb="xs">
+            {countdown.formatted}
+          </Text>
+          <Text size="sm" c="dimmed">
+            {countdown.days} days remaining
+          </Text>
+        </>
+      )}
+    </Paper>
+  );
+}
+
+function Demo() {
+  // Targets computed once, relative to now, so the demo never counts to a date already past
+  const [inThreeDays] = useState(() => Date.now() + 3 * DAY);
+  const [newYear] = useState(() => new Date(new Date().getFullYear() + 1, 0, 1));
+
+  const threeDays = useClockCountDown({ targetDate: inThreeDays, format: 'D[d] HH:mm:ss' });
+  const january = useClockCountDown({ targetDate: newYear, format: 'D[d] HH:mm:ss' });
+
+  const allStopped = !threeDays.isRunning && !january.isRunning;
+  const allCompleted = threeDays.isCompleted && january.isCompleted;
+
+  return (
+    <Stack gap="md">
+      <Button
+        onClick={() => {
+          if (allStopped) {
+            threeDays.start();
+            january.start();
+          } else {
+            threeDays.pause();
+            january.pause();
+          }
+        }}
+        variant={allStopped ? 'filled' : 'outline'}
+        disabled={allCompleted}
+      >
+        {allStopped ? 'Resume countdowns' : 'Pause countdowns'}
+      </Button>
+
+      <Group gap="md" grow>
+        <CountdownCard countdown={threeDays} title="In 3 days" emoji="⏳" />
+        <CountdownCard countdown={january} title="Next 1 January" emoji="🎊" />
+      </Group>
+    </Stack>
+  );
+}
+```
+
+#### useClockCountDown API
+
+The `useClockCountDown` hook accepts the following options:
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `enabled` | `boolean` | `true` | Whether the countdown runs. At mount, true starts it at once and false waits for start(); after mount, changing it pauses and resumes the countdown, which keeps its place |
+| `timezone` | `string` | - | Deprecated, has no effect: a target is the same instant and a duration the same length in every timezone. A date string without an offset is read in the local timezone of the browser |
+| `updateFrequency` | `number` | `1000` | The frequency (in milliseconds) at which the countdown updates. Ticks are aligned to whole intervals: before the target in target mode, from the start or the last resume in duration mode |
+| `padSeconds` | `boolean` | `false` | Whether to pad single-digit seconds with a leading zero |
+| `padMinutes` | `boolean` | `false` | Whether to pad single-digit minutes with a leading zero |
+| `padHours` | `boolean` | `false` | Whether to pad single-digit hours with a leading zero |
+| `padDays` | `boolean` | `false` | Whether to pad single-digit days with a leading zero |
+| `targetDate` | `Date \| string \| number` | - | Target date for the countdown: a Date, a date string or a timestamp in milliseconds. An invalid date gives zero values, and the countdown neither runs nor completes until it becomes valid |
+| `hours` | `number` | `0` | Number of hours to count down from current time |
+| `minutes` | `number` | `0` | Number of minutes to count down from current time |
+| `seconds` | `number` | `0` | Number of seconds to count down from current time |
+| `onCountDownCompleted` | `function` | - | Callback function called when countdown reaches zero |
+| `onTick` | `(totalMilliseconds: number) => void` | - | Called on every tick with the time left in milliseconds, the value returned as totalMilliseconds. The tick that reaches zero calls it with 0 before onCountDownCompleted; a reset() called there starts a new run, and the run it replaces does not complete. Not called on mount, while paused or after completion. A new function on every render does not restart the timer |
+| `roundUp` | `boolean` | `false` | Round days, hours, minutes, seconds and the formatted strings up to the next whole second, so the display starts at the full duration and shows zero only on completion. totalMilliseconds and milliseconds stay exact |
+| `format` | `string` | `'HH:mm:ss'` | Format of formatted, with dayjs-style tokens: D, H, m and s for days, hours, minutes and seconds, S, SS and SSS for tenths, hundredths and milliseconds, and text in square brackets kept as written. The number of letters sets the zero padding, and a unit missing from the format rolls into the next smaller one shown, so mm:ss shows 62 minutes as 62:00 |
+| `restartOnStart` | `boolean` | `false` | With true, start() on a finished duration countdown runs it again from the configured duration, and the completion callback fires again at the new end. resume() still does nothing once finished, and a target already past stays finished |
+
+The hook returns an object with the following properties:
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `days` | `number` | required | The remaining days |
+| `hours` | `number` | required | The remaining hours |
+| `minutes` | `number` | required | The remaining minutes |
+| `seconds` | `number` | required | The remaining seconds |
+| `milliseconds` | `number` | required | The remaining milliseconds |
+| `totalMilliseconds` | `number` | required | Total remaining time in milliseconds |
+| `isCompleted` | `boolean` | required | Whether the countdown has completed (reached zero) |
+| `isRunning` | `boolean` | required | Whether the countdown is currently running |
+| `formattedDays` | `string` | required | Formatted days with padding |
+| `formattedHours` | `string` | required | Formatted hours with padding |
+| `formattedMinutes` | `string` | required | Formatted minutes with padding |
+| `formattedSeconds` | `string` | required | Formatted seconds with padding |
+| `formatted` | `string` | required | The time left in format (HH:mm:ss by default), rounded as the other fields are: down, or up with roundUp. Exact when the format shows fractions of a second |
+| `pause` | `function` | required | Function to pause the countdown |
+| `resume` | `function` | required | Function to resume a paused countdown |
+| `start` | `function` | required | Function to start the countdown, or resume it from where it stopped. With restartOnStart, it runs a finished duration countdown again from the configured duration |
+| `reset` | `function` | required | Function to reset the countdown to its initial state |
+
+#### Use case with Clock component
+
+This demo showcases how to create a reverse countdown clock by combining the `Clock` component with the `useClockCountDown` hook. The clock displays the remaining time visually as it counts down, creating a unique reverse clock effect. The clock hands move backwards as time decreases, and the appearance changes when the countdown is completed.
+
+```tsx
+import { useState } from 'react';
+import { Clock, useClockCountDown } from '@gfazioli/mantine-clock';
+import { Button, Group, NumberInput, Paper, Stack, Text, Title } from '@mantine/core';
+
+function Demo() {
+  const [hours, setHours] = useState(2);
+  const [minutes, setMinutes] = useState(30);
+  const [seconds, setSeconds] = useState(0);
+
+  const countdown = useClockCountDown({
+    enabled: false, // Start paused
+    hours,
+    minutes,
+    seconds,
+    padHours: true,
+    padMinutes: true,
+    padSeconds: true,
+    onCountDownCompleted: () => {
+      console.log('Countdown completed!');
+    },
+  });
+
+  // Format the countdown time for the Clock component
+  const countdownValue = `${countdown.formattedHours}:${countdown.formattedMinutes}:${countdown.formattedSeconds}`;
+
+  return (
+    <Paper p="md" withBorder>
+      <Group align="flex-start" gap="xl">
+        {/* Clock showing countdown time */}
+        <Stack align="center" gap="md">
+          <Clock
+            value={countdownValue}
+            running={false}
+            size={300}
+            primaryNumbersProps={{ c: countdown.isCompleted ? 'red.6' : 'blue.6', fw: 600 }}
+            secondHandColor={countdown.isCompleted ? 'red.6' : 'blue.6'}
+            minuteHandColor={countdown.isCompleted ? 'red.6' : 'blue.6'}
+            hourHandColor={countdown.isCompleted ? 'red.6' : 'blue.6'}
+          />
+          <Text size="sm" c="dimmed" ta="center">
+            Reverse Clock
+            <br />
+            {countdown.isCompleted ? 'Time Up!' : 'Counting Down'}
+          </Text>
+        </Stack>
+
+        {/* Controls */}
+        <Stack gap="md" flex={1}>
+          <Title order={4}>Countdown Settings</Title>
+          
+          <Group gap="md">
+            <NumberInput
+              label="Hours"
+              value={hours}
+              onChange={(value) => setHours(Number(value) || 0)}
+              min={0}
+              max={23}
+              w={80}
+            />
+            <NumberInput
+              label="Minutes"
+              value={minutes}
+              onChange={(value) => setMinutes(Number(value) || 0)}
+              min={0}
+              max={59}
+              w={80}
+            />
+            <NumberInput
+              label="Seconds"
+              value={seconds}
+              onChange={(value) => setSeconds(Number(value) || 0)}
+              min={0}
+              max={59}
+              w={80}
+            />
+          </Group>
+
+          <Text fw={700} size="lg" ta="center" 
+                c={countdown.isCompleted ? 'red' : countdown.totalMilliseconds < 10000 ? 'orange' : undefined}>
+            {countdown.formattedHours}:{countdown.formattedMinutes}:{countdown.formattedSeconds}
+          </Text>
+
+          <Text size="sm" c="dimmed" ta="center">
+            Status: {countdown.isCompleted ? 'Completed!' : countdown.isRunning ? 'Running...' : 'Paused'}
+          </Text>
+
+          <Group justify="center" gap="sm">
+            <Button 
+              onClick={countdown.resume} 
+              disabled={countdown.isRunning || countdown.isCompleted}
+              variant="filled"
+            >
+              Start
+            </Button>
+            <Button 
+              onClick={countdown.pause} 
+              disabled={!countdown.isRunning}
+              variant="outline"
+            >
+              Pause
+            </Button>
+            <Button 
+              onClick={countdown.resume} 
+              disabled={countdown.isRunning || countdown.isCompleted}
+              variant="outline"
+            >
+              Resume
+            </Button>
+            <Button 
+              onClick={countdown.reset}
+              variant="light"
+            >
+              Reset
+            </Button>
+          </Group>
+        </Stack>
+      </Group>
+    </Paper>
+  );
+}
+```
+
+## Clock.Digital
+
+The `Clock.Digital` compound component renders a digital clock display. It supports timezone, 12/24-hour format, AM/PM indicator, date display, custom separators, and Mantine size tokens.
+
+Without a `timezone` it shows the reader's time, as `Clock` does. Before version 4.3.0 it showed UTC: set `timezone="UTC"` to keep that.
+
+On the server, and before it mounts, it shows dashes instead of a time, in the same space, and is named "Clock". The parts that still wait have a `data-placeholder` attribute to style them.
+
+```tsx
+import { Clock } from '@gfazioli/mantine-clock';
+
+function Demo() {
+  return (
+    <Clock.Digital />
+  );
+}
+```
+
+### Clock.Digital Examples
+
+```tsx
+import { Clock } from '@gfazioli/mantine-clock';
+import { Stack } from '@mantine/core';
+
+function Demo() {
+  return (
+    <Stack gap="xl" align="center">
+      {/* Default digital clock */}
+      <Clock.Digital size="xl" timezone="UTC" />
+
+      {/* 12-hour format with AM/PM */}
+      <Clock.Digital
+        size="lg"
+        timezone="Europe/Rome"
+        use24Hours={false}
+        showAmPm
+      />
+
+      {/* Without seconds, with date */}
+      <Clock.Digital
+        size="md"
+        showSeconds={false}
+        showDate
+        color="blue"
+      />
+
+      {/* Custom separator */}
+      <Clock.Digital size="sm" separator=" : " />
+    </Stack>
+  );
+}
+```
+
+### Clock.Digital Styles API
+
+```tsx
+import { Clock } from '@gfazioli/mantine-clock';
+
+function Demo() {
+  return (
+    <Clock.Digital size="xl" showDate use24Hours={false} showAmPm />
+  );
+}
+```
+
+## Clock.Countdown
+
+The `Clock.Countdown` compound component shows a countdown as text, in the `Clock.Digital` styles. It runs `useClockCountDown` with the options you pass: `targetDate`, or `hours`, `minutes` and `seconds`, plus `format`, `roundUp`, `onTick` and `onCountDownCompleted`. `running` pauses and resumes it. With a format that shows fractions of a second it updates about 30 times a second, unless you set `updateFrequency`.
+
+On the server, and before it mounts, a countdown to a date renders an estimate of the time left, since the server cannot know the browser's clock; the live value replaces it once mounted, without a hydration warning. A duration needs no clock and renders the same on both.
+
+```tsx
+import { Clock } from '@gfazioli/mantine-clock';
+
+function Demo() {
+  return (
+    <Clock.Countdown hours={26} />
+  );
+}
+```
+
+### Clock.Countdown Examples
+
+```tsx
+import { Clock } from '@gfazioli/mantine-clock';
+import { Button, Group, Paper, Stack, Text } from '@mantine/core';
+import { useState } from 'react';
+
+function Demo() {
+  // Computed once: a target created on every render would be a new target each time
+  const [newYear] = useState(() => new Date(new Date().getFullYear() + 1, 0, 1));
+  const [run, setRun] = useState(0);
+
+  return (
+    <Stack align="center">
+      <Group grow w="100%">
+        <Paper p="md" withBorder ta="center">
+          <Text size="sm" c="dimmed" mb="xs">Until 1 January</Text>
+          <Clock.Countdown targetDate={newYear} format="D[d] HH:mm:ss" size="sm" />
+        </Paper>
+        <Paper p="md" withBorder ta="center">
+          <Text size="sm" c="dimmed" mb="xs">90 seconds</Text>
+          <Clock.Countdown key={run} seconds={90} format="mm:ss" size="sm" />
+        </Paper>
+        <Paper p="md" withBorder ta="center">
+          <Text size="sm" c="dimmed" mb="xs">10 seconds, in hundredths</Text>
+          <Clock.Countdown key={run} seconds={10} format="ss.SS" size="sm" color="red" />
+        </Paper>
+      </Group>
+      {/* A new key mounts the two durations again */}
+      <Button variant="default" onClick={() => setRun((current) => current + 1)}>
+        Restart the durations
+      </Button>
+    </Stack>
+  );
+}
+```
+
+### Clock.Countdown Styles API
+
+```tsx
+import { Clock } from '@gfazioli/mantine-clock';
+
+function Demo() {
+  return (
+    <Clock.Countdown minutes={5} size="xl" />
+  );
+}
+```
+
+## Props
+
+### Clock props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `animateOnMount` | `boolean` | - | Animate hands from 12:00 to current time on mount (default: false). Skipped with reduced motion (the theme's `respectReducedMotion` and the reader's setting) |
+| `animateOnMountDuration` | `number` | - | Duration of mount animation in ms (default: 1000) |
+| `ariaLabel` | `string` | - | Custom aria-label for the clock. If not provided, a default label with the current time will be used. |
+| `aspectRatio` | `number` | - | Aspect ratio for rounded-rect shape (default: 1, range: 0.6-1.5). Values > 1 = taller, < 1 = wider |
+| `borderRadius` | `number` | - | Border radius in pixels for rounded-rect shape. Default: 20% of shorter side |
+| `color` | `MantineColor` | - | Color of the clock face (MantineColor or CSS color) |
+| `faceContent` | `React.ReactNode` | - | Custom content rendered on the clock face, between the background and ticks/hands |
+| `hourHandColor` | `MantineColor` | - | Mantine color for the hours hand |
+| `hourHandLength` | `number` | `0.4` | Length of the hour hand as a percentage of clock radius (0.2 to 0.8) |
+| `hourHandOpacity` | `number` | `1` | Opacity for the hours hand (0 = hidden, 1 = fully visible) |
+| `hourHandSize` | `number` | `0.017` | Thickness of the hour hand as a percentage of clock size (0.01 to 0.1) |
+| `hourNumbersDistance` | `number` | - | Distance of the hour numbers from the center as a percentage of the radius (0.5 = 50%, 0.83 = default) |
+| `hourTicksColor` | `MantineColor` | - | Mantine color for the hour ticks |
+| `hourTicksOpacity` | `number` | - | Opacity for the hour ticks (0 = hidden, 1 = fully visible) |
+| `hoursArcColor` | `MantineColor` | - | Color for hours arc |
+| `hoursArcDirection` | `"clockwise" \| "counterClockwise"` | - | Direction for hours arc |
+| `hoursArcFrom` | `string \| Date` | - | Start time for hours arc (e.g., "12:00") |
+| `hoursArcOpacity` | `number` | - | Opacity for hours arc (0 = hidden, 1 = fully visible) |
+| `minuteHandColor` | `MantineColor` | - | Mantine color for the minutes hand |
+| `minuteHandLength` | `number` | `0.57` | Length of the minute hand as a percentage of clock radius (0.2 to 0.8) |
+| `minuteHandOpacity` | `number` | `1` | Opacity for the minutes hand (0 = hidden, 1 = fully visible) |
+| `minuteHandSize` | `number` | `0.011` | Thickness of the minute hand as a percentage of clock size (0.01 to 0.1) |
+| `minuteTicksColor` | `MantineColor` | - | Mantine color for the minute ticks |
+| `minuteTicksOpacity` | `number` | - | Opacity for the minute ticks (0 = hidden, 1 = fully visible) |
+| `minutesArcColor` | `MantineColor` | - | Color for minutes arc |
+| `minutesArcDirection` | `"clockwise" \| "counterClockwise"` | - | Direction for minutes arc |
+| `minutesArcFrom` | `string \| Date` | - | Start time for minutes arc (e.g., "12:00") |
+| `minutesArcOpacity` | `number` | - | Opacity for minutes arc (0 = hidden, 1 = fully visible) |
+| `onTimeChange` | `(time: { hours: number; minutes: number; seconds: number; milliseconds: number; }) => void` | - | Callback fired on each time update with the time the clock shows |
+| `primaryNumbersColor` | `MantineColor` | - | Mantine color for the primary hour numbers (12, 3, 6, 9) |
+| `primaryNumbersOpacity` | `number` | - | Opacity for the primary hour numbers (0 = hidden, 1 = fully visible) |
+| `primaryNumbersProps` | `TextProps` | - | Props for primary hour numbers (12, 3, 6, 9) Text component |
+| `renderHourHand` | `(props: HandRenderProps) => ReactNode` | - | Custom render function for the hour hand |
+| `renderMinuteHand` | `(props: HandRenderProps) => ReactNode` | - | Custom render function for the minute hand |
+| `renderSecondHand` | `(props: HandRenderProps) => ReactNode` | - | Custom render function for the second hand (including counterweight) |
+| `running` | `boolean` | `true` | Whether the clock should update in real time (default: `true`) |
+| `secondHandBehavior` | `"tick" \| "smooth" \| "tick-half" \| "tick-high-freq"` | `'tick'` | Second hand movement behavior. With reduced motion (the theme's `respectReducedMotion` and the reader's setting) `smooth` ticks once a second |
+| `secondHandColor` | `MantineColor` | - | Mantine color for the seconds hand |
+| `secondHandLength` | `number` | `0.68` | Length of the second hand as a percentage of clock radius (0.2 to 0.8) |
+| `secondHandOpacity` | `number` | `1` | Opacity for the seconds hand (0 = hidden, 1 = fully visible) |
+| `secondHandSize` | `number` | `0.006` | Thickness of the second hand as a percentage of clock size (0.005 to 0.05) |
+| `secondaryNumbersColor` | `MantineColor` | - | Mantine color for the secondary hour numbers (1, 2, 4, 5, 7, 8, 10, 11) |
+| `secondaryNumbersOpacity` | `number` | - | Opacity for the secondary hour numbers (0 = hidden, 1 = fully visible) |
+| `secondaryNumbersProps` | `TextProps` | - | Props for secondary hour numbers (1, 2, 4, 5, 7, 8, 10, 11) Text component |
+| `secondsArcColor` | `MantineColor` | - | Color for seconds arc |
+| `secondsArcDirection` | `"clockwise" \| "counterClockwise"` | - | Direction for seconds arc |
+| `secondsArcFrom` | `string \| Date` | - | Start time for seconds arc (e.g., "12:00:00") |
+| `secondsArcOpacity` | `number` | - | Opacity for seconds arc (0 = hidden, 1 = fully visible) |
+| `sectors` | `ClockSector[]` | - | Array of time sectors to display on the clock face |
+| `shape` | `"circle" \| "rounded-rect"` | - | Shape of the clock face (default: 'circle') |
+| `size` | `StyleProp<number \| MantineSize \| (string & {})>` | `400` | Size of the clock in pixels (default: 400px). Supports responsive values via breakpoint objects (e.g., `{ base: 200, md: 400 }`) |
+| `timezone` | `string` | - | Timezone for displaying time in different countries (e.g., 'America/New_York', 'Europe/London', 'Asia/Tokyo'). Without it, or with one the browser does not know, the reader's own |
+| `value` | `string \| Date \| Dayjs` | - | Time value to display. Can be a string ("10:30", "18:15:07"), Date, or dayjs object. When running=true, this sets the starting time. When running=false and no value is provided, displays the current time. |
+| `withHoursArc` | `boolean` | - | Toggle hours arc visibility (preferred) |
+| `withMinutesArc` | `boolean` | - | Toggle minutes arc visibility (preferred) |
+| `withSecondsArc` | `boolean` | - | Toggle seconds arc visibility (preferred) |
+
+### ClockDigital props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `color` | `MantineColor` | - | Text color |
+| `fontFamily` | `string` | - | Font family (default: monospace) |
+| `gap` | `StyleProp<string \| number>` | - | Gap between segments. Supports responsive values via breakpoint objects (e.g., `{ base: 4, md: 8 }`) |
+| `padHours` | `boolean` | `true` | Pad hours with leading zero |
+| `padMinutes` | `boolean` | `true` | Pad minutes with leading zero (default: true) |
+| `padSeconds` | `boolean` | `true` | Pad seconds with leading zero (default: true) |
+| `running` | `boolean` | `true` | Whether the clock is running (default: true) |
+| `separator` | `string` | `':'` | Separator character (default: ":") |
+| `showAmPm` | `boolean` | `true` | Show AM/PM indicator when use24Hours is false |
+| `showDate` | `boolean` | `false` | Show date below time (default: false) |
+| `showSeconds` | `boolean` | `true` | Show seconds (default: true) |
+| `size` | `StyleProp<number \| MantineSize \| (string & {})>` | `'md'` | Size preset or pixel value. Supports responsive values via breakpoint objects (e.g., `{ base: "sm", md: "lg" }`) |
+| `timezone` | `string` | - | Timezone. Without it, or with one the browser does not know, the reader's own, as in `Clock` |
+| `updateFrequency` | `number` | `1000` | Update frequency in ms (default: 1000) |
+| `use24Hours` | `boolean` | `true` | 24-hour format (default: true) |
+
+### ClockCountdown props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `color` | `MantineColor` | - | Text color |
+| `fontFamily` | `string` | - | Font family (default: monospace) |
+| `format` | `string` | `'HH:mm:ss'` | Format of `formatted`, with dayjs-style tokens: `D`, `H`, `m` and `s` for days, hours, minutes and seconds, `S`, `SS` and `SSS` for tenths, hundredths and milliseconds, and text in square brackets kept as written. The number of letters sets the zero padding, and a unit missing from the format rolls into the next smaller one shown, so `mm:ss` shows 62 minutes as `62:00`. Defaults to `'HH:mm:ss'`. |
+| `hours` | `number` | - | Number of hours to count down from current time. |
+| `minutes` | `number` | - | Number of minutes to count down from current time. |
+| `onCountDownCompleted` | `() => void` | - | Callback function called when countdown reaches zero. |
+| `onTick` | `(totalMilliseconds: number) => void` | - | Called on every tick with the time left in milliseconds, the value returned as `totalMilliseconds`. The tick that reaches zero calls it with `0` before `onCountDownCompleted`; a `reset()` called there starts a new run, and the run it replaces does not complete. Not called on mount, while paused or after completion. |
+| `roundUp` | `boolean` | - | Round `days`, `hours`, `minutes`, `seconds` and the `formatted*` strings up to the next whole second, so the display starts at the full duration and shows zero only on completion. `totalMilliseconds` and `milliseconds` stay exact. Rounds down when `false`. |
+| `running` | `boolean` | `true` | Whether the countdown runs (default: true). Changing it pauses and resumes the countdown |
+| `seconds` | `number` | - | Number of seconds to count down from current time. |
+| `size` | `StyleProp<number \| MantineSize \| (string & {})>` | `'md'` | Size preset or pixel value. Supports responsive values via breakpoint objects (e.g., `{ base: "sm", md: "lg" }`) |
+| `targetDate` | `string \| number \| Date` | - | Target date for the countdown: a `Date`, a date string or a timestamp in milliseconds. An invalid date gives zero values, and the countdown neither runs nor completes until it becomes valid. |
+| `updateFrequency` | `number` | - | Update frequency in ms (default: 1000, or 34 when the format shows fractions of a second) |
+
+## Styles API reference
+
+### Clock Styles API reference
+
+**Clock selectors**
+
+| Selector | Static selector | Description |
+| --- | --- | --- |
+| root | `.mantine-Clock-root` | Root element of the clock component |
+| clockContainer | `.mantine-Clock-clockContainer` | Main clock container |
+| glassWrapper | `.mantine-Clock-glassWrapper` | Glass wrapper with shadow effects |
+| clockFace | `.mantine-Clock-clockFace` | Clock face containing all visual elements |
+| faceContent | `.mantine-Clock-faceContent` | Custom content rendered on the clock face, between the background and ticks/hands |
+| arcsLayer | `.mantine-Clock-arcsLayer` | SVG arcs layer rendered above the face and below the hands |
+| hourMarks | `.mantine-Clock-hourMarks` | Container for hour marks and numbers |
+| hourTick | `.mantine-Clock-hourTick` | Hour tick marks (12 positions) |
+| minuteTick | `.mantine-Clock-minuteTick` | Minute tick marks (60 positions, excluding hour positions) |
+| number | `.mantine-Clock-number` | Base styles for hour numbers (1-12) |
+| primaryNumber | `.mantine-Clock-primaryNumber` | Primary hour numbers (12, 3, 6, 9) |
+| secondaryNumber | `.mantine-Clock-secondaryNumber` | Secondary hour numbers (1, 2, 4, 5, 7, 8, 10, 11) |
+| hand | `.mantine-Clock-hand` | Base styles for clock hands |
+| hourHand | `.mantine-Clock-hourHand` | Hour hand specific styles |
+| minuteHand | `.mantine-Clock-minuteHand` | Minute hand specific styles |
+| secondHandContainer | `.mantine-Clock-secondHandContainer` | Container for second hand and counterweight |
+| secondHand | `.mantine-Clock-secondHand` | Second hand specific styles |
+| secondHandCounterweight | `.mantine-Clock-secondHandCounterweight` | Second hand counterweight |
+| centerBlur | `.mantine-Clock-centerBlur` | Center blur effect |
+| centerDot | `.mantine-Clock-centerDot` | Center dot at the pivot point |
+
+**Clock CSS variables**
+
+| Selector | Variable | Description |
+| --- | --- | --- |
+| root | `--clock-size` | Size of the clock |
+| root | `--clock-color` | Main color of the clock face |
+| root | `--clock-hour-ticks-color` | Color of the hour tick marks |
+| root | `--clock-hour-ticks-opacity` | Opacity of the hour tick marks |
+| root | `--clock-minute-ticks-color` | Color of the minute tick marks |
+| root | `--clock-minute-ticks-opacity` | Opacity of the minute tick marks |
+| root | `--clock-primary-numbers-color` | Color of the primary hour numbers (12, 3, 6, 9) |
+| root | `--clock-primary-numbers-opacity` | Opacity of the primary hour numbers |
+| root | `--clock-secondary-numbers-color` | Color of the secondary hour numbers (1, 2, 4, 5, 7, 8, 10, 11) |
+| root | `--clock-secondary-numbers-opacity` | Opacity of the secondary hour numbers |
+| root | `--clock-second-hand-color` | Color of the second hand |
+| root | `--clock-minute-hand-color` | Color of the minute hand |
+| root | `--clock-hour-hand-color` | Color of the hour hand |
+| root | `--clock-seconds-arc-color` | Fill color of the seconds arc (sector) |
+| root | `--clock-minutes-arc-color` | Fill color of the minutes arc (sector) |
+| root | `--clock-hours-arc-color` | Fill color of the hours arc (sector) |
+
+### ClockDigital Styles API reference
+
+**ClockDigital selectors**
+
+| Selector | Static selector | Description |
+| --- | --- | --- |
+| root | `.mantine-ClockDigital-root` | Root element |
+| segment | `.mantine-ClockDigital-segment` | Individual time segment (hours, minutes, seconds) |
+| hours | `.mantine-ClockDigital-hours` | Hours segment |
+| separator | `.mantine-ClockDigital-separator` | Separator character between segments |
+| minutes | `.mantine-ClockDigital-minutes` | Minutes segment |
+| seconds | `.mantine-ClockDigital-seconds` | Seconds segment |
+| amPm | `.mantine-ClockDigital-amPm` | AM/PM indicator |
+| date | `.mantine-ClockDigital-date` | Date display |
+
+**ClockDigital CSS variables**
+
+| Selector | Variable | Description |
+| --- | --- | --- |
+| root | `--clock-digital-size` | Font size of the clock |
+| root | `--clock-digital-color` | Text color of the clock |
+| root | `--clock-digital-font-family` | Font family |
+| root | `--clock-digital-gap` | Gap between segments |
+
+**ClockDigital data attributes**
+
+| Selector | Attribute | Condition | Value |
+| --- | --- | --- | --- |
+| segment, amPm, date | `data-placeholder` | Before the clock is mounted, with the text the dashes stand for | - |
+
+### ClockCountdown Styles API reference
+
+**ClockCountdown selectors**
+
+| Selector | Static selector | Description |
+| --- | --- | --- |
+| root | `.mantine-ClockCountdown-root` | Root element, holding the formatted time left |
+
+**ClockCountdown CSS variables**
+
+| Selector | Variable | Description |
+| --- | --- | --- |
+| root | `--clock-countdown-size` | Font size of the countdown |
+| root | `--clock-countdown-color` | Text color of the countdown |
+| root | `--clock-countdown-font-family` | Font family |
