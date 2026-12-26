@@ -27,7 +27,7 @@ export const hooksData = {
         name: 'updateFrequency',
         type: { name: 'number' },
         description:
-          'The frequency (in milliseconds) at which the clock updates',
+          'The frequency (in milliseconds) at which the clock updates, on its whole multiples: 1000 changes on the second',
         required: false,
         defaultValue: { value: '1000' },
       },
@@ -499,7 +499,7 @@ The `Clock` component can display a static time using the `value` prop. When `ru
 
 ## Running Clock with Initial Value
 
-You can also set an initial time value for a running clock. The clock will start from the specified time and continue running in real time.
+You can also set an initial time value for a running clock. The clock will start from the specified time and continue running in real time. It starts again when `value` is another time: a `Date` written inline is a new object at every render, but the same time, so the clock goes on. To start it again from the same time, change its `key`.
 
 <Demo data={demos.runningValue} />
 
@@ -668,7 +668,7 @@ function Demo() {
 
 ## onTimeChange Callback
 
-The `onTimeChange` callback fires on every tick with the current time data. This is useful for synchronising external state or triggering side effects based on the displayed time.
+The `onTimeChange` callback fires on every tick with the time the hands show, a running `value` included. This is useful for synchronising external state or triggering side effects based on the displayed time.
 
 ```tsx
 import { useState } from 'react';
@@ -760,12 +760,12 @@ The hook returns an object with the following properties:
 
 While `useClock` reports the current time, you can still build a "start from a specific time" experience by treating the hook as a ticker and managing the displayed time in local state.
 
-This demo lets you pick hours, minutes, and seconds, then control the flow with Start, Pause, Resume and Reset. The `Clock` component receives the formatted `HH:MM:SS` value from state, while `useClock` provides a 1-second heartbeat and control methods.
+This demo lets you pick hours, minutes, and seconds, then control the flow with Start, Pause, Resume and Reset. The `Clock` component receives the formatted `HH:MM:SS` value from state, while `useClock` provides a heartbeat on every second and the control methods.
 
 Key ideas:
 
-- `useClock({ enabled: false, updateFrequency: 1000 })` acts as a metronome when running.
-- Inputs set the displayed time while paused; during run, state advances every tick.
+- `useClock({ enabled: false, updateFrequency: 1000 })` acts as a metronome when running: it ticks when the second changes, so the first tick comes within a second of Start.
+- Inputs set the displayed time. At every tick the state goes on by the seconds that have passed since the one before, so it stays right after the tab was in the background.
 - Reset returns the display to the selected inputs.
 
 <Demo data={demos.useClockSpecificTime} />

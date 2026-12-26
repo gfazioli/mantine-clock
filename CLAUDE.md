@@ -34,6 +34,7 @@ Yarn workspaces monorepo with two workspaces: `package/` (npm package) and `docs
 - **`ClockDigital.tsx`** — Compound sub-component (`Clock.Digital`) for digital time display.
 - **`clock-utils.ts`** — Shared utilities: `parseTimeValue`, `round2`, `defaultClockProps`, layout constants.
 - **`wall-time.ts`** — What a clock in a timezone reads at an instant.
+- **`ticker.ts`** — Timer aligned to the whole second (or fraction).
 - **`geometry.ts`** — Clock geometry calculations (tick positions, number positions, hand lengths, arc paths).
 - **`package/src/hooks/use-clock.ts`** — `useClock` hook returning formatted time data.
 - **`package/src/hooks/use-clock-count-down.ts`** — `useClockCountDown` hook for countdown timers.
@@ -53,6 +54,9 @@ All visual properties are exposed as `--clock-*` CSS custom properties resolved 
 
 ### Timezone Support (`wall-time.ts`)
 Read an instant in a timezone only with `wallTime(date, timezone)`: one cached `Intl.DateTimeFormat` per zone, the reader's own time without a zone or with an unknown one. Never `dayjs.tz`, which goes through the reader's local dates and loses an hour on the day their clocks change, nor the local getters of a `Date`.
+
+### Ticks (`ticker.ts`)
+A clock ticks with `startTicker`, on the whole multiples of its interval, so that all of them change together. Not a plain `setInterval`.
 
 ### Geometry System (`geometry.ts`)
 Calculates tick positions, number positions, hand lengths, and arc paths for the SVG clock face. This module is pure math with its own test file (`geometry.test.ts`).

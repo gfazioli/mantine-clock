@@ -1,10 +1,10 @@
 import { Clock, useClock } from '@gfazioli/mantine-clock';
 import { Button, Group, NumberInput, Paper, Stack, Text, Title } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const code = `
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Clock, useClock } from '@gfazioli/mantine-clock';
 import { Button, Group, NumberInput, Paper, Stack, Text, Title } from '@mantine/core';
 
@@ -13,48 +13,29 @@ function Demo() {
   const [hours, setHours] = useState(10);
   const [minutes, setMinutes] = useState(15);
   const [seconds, setSeconds] = useState(0);
+  const start = hours * 3600 + minutes * 60 + seconds;
 
-  // Displayed time (driven by a metronome from useClock)
-  const [display, setDisplay] = useState({ h: hours, m: minutes, s: seconds });
+  // Displayed time, in seconds: the inputs set it, the ticks move it on
+  const [time, setTime] = useState(start);
+  useEffect(() => setTime(start), [start]);
 
   // Use useClock purely as a ticker/controls (does not dictate displayed time)
-  const clock = useClock({
-    enabled: false, // start paused
-    updateFrequency: 1000,
-    padHours: true,
-    padMinutes: true,
-    padSeconds: true,
-  });
+  const clock = useClock({ enabled: false, updateFrequency: 1000 });
 
-  // When inputs change and we're paused, reflect them immediately on the display
+  // At each tick, add the seconds that have passed since the last one
+  const last = useRef<number | null>(null);
   useEffect(() => {
-    if (!clock.isRunning) {
-      setDisplay({ h: hours, m: minutes, s: seconds });
+    const second = Math.floor(Date.now() / 1000);
+    const passed = Math.max(0, second - (last.current ?? second));
+    last.current = clock.isRunning ? second : null;
+    if (clock.isRunning) {
+      setTime((current) => (current + passed) % 86400);
     }
-  }, [hours, minutes, seconds, clock.isRunning]);
+  }, [clock.isRunning, clock.seconds]);
 
-  // Advance the displayed time by one second on each tick while running
-  useEffect(() => {
-    if (!clock.isRunning) return;
-    setDisplay((prev) => {
-      let s = prev.s + 1;
-      let m = prev.m;
-      let h = prev.h;
-      if (s >= 60) {
-        s = 0;
-        m += 1;
-        if (m >= 60) {
-          m = 0;
-          h = (h + 1) % 24;
-        }
-      }
-      return { h, m, s };
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clock.seconds]);
-
-  const pad = (n: number) => n.toString().padStart(2, '0');
-  const value = pad(display.h) + ':' + pad(display.m) + ':' + pad(display.s);
+  const value = [Math.floor(time / 3600), Math.floor(time / 60) % 60, time % 60]
+    .map((part) => String(part).padStart(2, '0'))
+    .join(':');
 
   return (
     <Paper p="md" withBorder>
@@ -75,7 +56,7 @@ function Demo() {
             <NumberInput
               label="Hours"
               value={hours}
-              onChange={(value) => setHours(Number(value) || 0)}
+              onChange={(next) => setHours(Number(next) || 0)}
               min={0}
               max={23}
               w={80}
@@ -83,7 +64,7 @@ function Demo() {
             <NumberInput
               label="Minutes"
               value={minutes}
-              onChange={(value) => setMinutes(Number(value) || 0)}
+              onChange={(next) => setMinutes(Number(next) || 0)}
               min={0}
               max={59}
               w={80}
@@ -91,7 +72,7 @@ function Demo() {
             <NumberInput
               label="Seconds"
               value={seconds}
-              onChange={(value) => setSeconds(Number(value) || 0)}
+              onChange={(next) => setSeconds(Number(next) || 0)}
               min={0}
               max={59}
               w={80}
@@ -99,7 +80,7 @@ function Demo() {
           </Group>
 
           <Text fw={700} size="lg" ta="center">
-            {pad(display.h)}:{pad(display.m)}:{pad(display.s)}
+            {value}
           </Text>
 
           <Text size="sm" c="dimmed" ta="center">
@@ -119,7 +100,7 @@ function Demo() {
             <Button
               onClick={() => {
                 clock.reset();
-                setDisplay({ h: hours, m: minutes, s: seconds });
+                setTime(start);
               }}
               variant="light"
             >
@@ -138,55 +119,29 @@ function Demo() {
   const [hours, setHours] = useState(10);
   const [minutes, setMinutes] = useState(15);
   const [seconds, setSeconds] = useState(0);
+  const start = hours * 3600 + minutes * 60 + seconds;
 
-  // Displayed time (driven by a metronome from useClock)
-  const [dHours, setDHours] = useState(hours);
-  const [dMinutes, setDMinutes] = useState(minutes);
-  const [dSeconds, setDSeconds] = useState(seconds);
+  // Displayed time, in seconds: the inputs set it, the ticks move it on
+  const [time, setTime] = useState(start);
+  useEffect(() => setTime(start), [start]);
 
   // Use useClock purely as a ticker/controls (does not dictate displayed time)
-  const clock = useClock({
-    enabled: false, // start paused
-    updateFrequency: 1000,
-    padHours: true,
-    padMinutes: true,
-    padSeconds: true,
-  });
+  const clock = useClock({ enabled: false, updateFrequency: 1000 });
 
-  // When inputs change and we're paused, reflect them immediately on the display
+  // At each tick, add the seconds that have passed since the last one
+  const last = useRef<number | null>(null);
   useEffect(() => {
-    if (!clock.isRunning) {
-      setDHours(hours);
-      setDMinutes(minutes);
-      setDSeconds(seconds);
+    const second = Math.floor(Date.now() / 1000);
+    const passed = Math.max(0, second - (last.current ?? second));
+    last.current = clock.isRunning ? second : null;
+    if (clock.isRunning) {
+      setTime((current) => (current + passed) % 86400);
     }
-  }, [hours, minutes, seconds, clock.isRunning]);
+  }, [clock.isRunning, clock.seconds]);
 
-  // Advance the displayed time by one second on each tick while running
-  useEffect(() => {
-    if (!clock.isRunning) {
-      return;
-    }
-    setDSeconds((prev) => {
-      let s = prev + 1;
-      let m = dMinutes;
-      let h = dHours;
-      if (s >= 60) {
-        s = 0;
-        m += 1;
-        if (m >= 60) {
-          m = 0;
-          h = (h + 1) % 24;
-        }
-      }
-      setDMinutes(m);
-      setDHours(h);
-      return s;
-    });
-  }, [clock.seconds]);
-
-  const pad = (n: number) => n.toString().padStart(2, '0');
-  const value = `${pad(dHours)}:${pad(dMinutes)}:${pad(dSeconds)}`;
+  const value = [Math.floor(time / 3600), Math.floor(time / 60) % 60, time % 60]
+    .map((part) => String(part).padStart(2, '0'))
+    .join(':');
 
   return (
     <Paper p="md" withBorder>
@@ -207,7 +162,7 @@ function Demo() {
             <NumberInput
               label="Hours"
               value={hours}
-              onChange={(value) => setHours(Number(value) || 0)}
+              onChange={(next) => setHours(Number(next) || 0)}
               min={0}
               max={23}
               w={80}
@@ -215,7 +170,7 @@ function Demo() {
             <NumberInput
               label="Minutes"
               value={minutes}
-              onChange={(value) => setMinutes(Number(value) || 0)}
+              onChange={(next) => setMinutes(Number(next) || 0)}
               min={0}
               max={59}
               w={80}
@@ -223,7 +178,7 @@ function Demo() {
             <NumberInput
               label="Seconds"
               value={seconds}
-              onChange={(value) => setSeconds(Number(value) || 0)}
+              onChange={(next) => setSeconds(Number(next) || 0)}
               min={0}
               max={59}
               w={80}
@@ -231,7 +186,7 @@ function Demo() {
           </Group>
 
           <Text fw={700} size="lg" ta="center">
-            {pad(dHours)}:{pad(dMinutes)}:{pad(dSeconds)}
+            {value}
           </Text>
 
           <Text size="sm" c="dimmed" ta="center">
@@ -251,9 +206,7 @@ function Demo() {
             <Button
               onClick={() => {
                 clock.reset();
-                setDHours(hours);
-                setDMinutes(minutes);
-                setDSeconds(seconds);
+                setTime(start);
               }}
               variant="light"
             >

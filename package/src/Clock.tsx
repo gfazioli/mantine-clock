@@ -19,12 +19,20 @@ import {
 import { useCallbackRef, useMergedRef } from '@mantine/hooks';
 import type { Dayjs } from 'dayjs';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { defaultClockProps, pad, parseTimeValue, round2 } from './clock-utils';
+import {
+  defaultClockProps,
+  pad,
+  parseTimeValue,
+  round2,
+  tickStep,
+  TIME_OF_DAY,
+} from './clock-utils';
 import { ClockCountdown } from './ClockCountdown';
 import { ClockDigital } from './ClockDigital';
 import { ClockFaceStatic } from './ClockFaceStatic';
 import { createGeometry } from './geometry';
 import { RealClock } from './RealClock';
+import { startTicker } from './ticker';
 import { wallTime } from './wall-time';
 import classes from './Clock.module.css';
 
@@ -201,7 +209,7 @@ export interface ClockBaseProps {
   /** Border radius in pixels for rounded-rect shape. Default: 20% of shorter side */
   borderRadius?: number;
 
-  /** Callback fired on each time update with the current time data */
+  /** Callback fired on each time update with the time the clock shows */
   onTimeChange?: (time: {
     hours: number;
     minutes: number;
@@ -351,12 +359,13 @@ const varsResolver = createVarsResolver<ClockFactory>((theme, props) => {
 export const Clock = factory<ClockFactory>((_props) => {
   const { ref, ...restProps } = _props as typeof _props & { ref?: React.Ref<HTMLDivElement> };
   const props = useProps('Clock', defaultProps, restProps);
-  const [time, setTime] = useState(new Date());
+  const [now, setNow] = useState(() => {
+    const present = Date.now();
+    return { present, shown: present };
+  });
   const [hasMounted, setHasMounted] = useState(false);
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
-  const rafRef = useRef<number | null>(null);
-  const startTimeRef = useRef<Date | null>(null);
-  const realStartTimeRef = useRef<Date | null>(null);
+  // How far a running clock is ahead of the present time, in milliseconds: 0 without a `value`
+  const ahead = useRef(0);
   const onTimeChange = useCallbackRef(_props.onTimeChange);
   const containerRef = useRef<HTMLDivElement>(null);
   const [measuredSize, setMeasuredSize] = useState<number | null>(null);
@@ -500,106 +509,47 @@ export const Clock = factory<ClockFactory>((_props) => {
     return () => observer.disconnect();
   }, [isAutoSize, hasMounted]);
 
-  // Calculate the effective time to display
-  const getEffectiveTime = (): Date => {
-    const parsedValue = parseTimeValue(value, timezone);
+  // What a running clock starts from. A `Date` written inline is a new object at every render, so
+  // it counts for its second. A time of day is another moment in another timezone
+  const moment = value && typeof value !== 'string' ? Math.floor(value.valueOf() / 1000) : value;
+  const startKey =
+    typeof moment === 'string' && TIME_OF_DAY.test(moment) ? `${moment} ${timezone}` : moment;
 
-    if (!running) {
-      // Static mode: show the parsed value or default to current time
-      if (parsedValue) {
-        return parsedValue;
-      }
-      // Use current time instead of fixed 12:00:00
-      return time;
+  // A running `value` starts here, on its own second. It is ahead by whole seconds, so that it
+  // changes second together with every other clock
+  useEffect(() => {
+    if (running) {
+      const start = parseTimeValue(value, timezone);
+      const second = (time: number) => Math.floor(time / 1000);
+      ahead.current = start ? (second(start.getTime()) - second(Date.now())) * 1000 : 0;
     }
-
-    // Running mode
-    if (parsedValue && startTimeRef.current && realStartTimeRef.current) {
-      // Calculate elapsed time since we started
-      const now = new Date();
-      const elapsed = now.getTime() - realStartTimeRef.current.getTime();
-      return new Date(startTimeRef.current.getTime() + elapsed);
-    }
-
-    // Default: real time
-    return time;
-  };
+  }, [running, startKey]);
 
   useEffect(() => {
-    // Clear existing interval and rAF
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-    if (rafRef.current !== null) {
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    }
-
-    // If not running, don't start any interval
     if (!running) {
-      return;
+      return undefined;
     }
 
-    // Set up time tracking for custom start time
-    const parsedValue = parseTimeValue(value, timezone);
-    if (parsedValue) {
-      startTimeRef.current = parsedValue;
-      realStartTimeRef.current = new Date();
-    } else {
-      startTimeRef.current = null;
-      realStartTimeRef.current = null;
-    }
-
-    const fireOnTimeChange = (now: Date) => {
-      const { hour, minute, second, millisecond } = wallTime(now, timezone);
+    const update = () => {
+      const present = Date.now();
+      const shown = present + ahead.current;
+      setNow({ present, shown });
+      const { hour, minute, second, millisecond } = wallTime(new Date(shown), timezone);
       onTimeChange({ hours: hour, minutes: minute, seconds: second, milliseconds: millisecond });
     };
 
-    const updateTime = () => {
-      const now = new Date();
-      setTime(now);
-      fireOnTimeChange(now);
-    };
+    update();
 
-    updateTime();
-
-    // P1: Use requestAnimationFrame for smooth mode
     if (secondHandBehavior === 'smooth') {
-      const animate = () => {
-        const now = new Date();
-        setTime(now);
-        fireOnTimeChange(now);
-        rafRef.current = requestAnimationFrame(animate);
-      };
-      animate();
-    } else {
-      let interval = 1000;
-      switch (secondHandBehavior) {
-        case 'tick-half':
-          interval = 500;
-          break;
-        case 'tick-high-freq':
-          interval = 125;
-          break;
-        case 'tick':
-        default:
-          interval = 1000;
-          break;
-      }
-
-      intervalRef.current = setInterval(updateTime, interval);
+      let frame = requestAnimationFrame(function animate() {
+        frame = requestAnimationFrame(animate);
+        update();
+      });
+      return () => cancelAnimationFrame(frame);
     }
 
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-      }
-    };
-  }, [running, value, secondHandBehavior, timezone]);
+    return startTicker(tickStep(secondHandBehavior), update);
+  }, [running, startKey, secondHandBehavior, timezone]);
 
   // Prevent hydration mismatch by not rendering dynamic content during SSR
   if (!hasMounted) {
@@ -664,7 +614,10 @@ export const Clock = factory<ClockFactory>((_props) => {
     );
   }
 
-  const effectiveTime = getEffectiveTime();
+  // Stopped, the clock shows its `value`, or the present time without one
+  const effectiveTime = running
+    ? new Date(now.shown)
+    : (parseTimeValue(value, timezone) ?? new Date(now.present));
 
   // Build aria-label from the effective time
   const shown = wallTime(effectiveTime, timezone);
