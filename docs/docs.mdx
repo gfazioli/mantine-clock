@@ -611,6 +611,16 @@ The `Clock` component supports an entrance animation when it first mounts. Enabl
 
 <Demo data={demos.mountAnimation} />
 
+## Reduced Motion
+
+The clock follows the same rule as Mantine's own components: when the theme sets [`respectReducedMotion`](https://mantine.dev/theming/theme-object/) and the reader asks the system for reduced motion, a `smooth` second hand ticks once a second and `animateOnMount` puts the hands in place at once. Without `respectReducedMotion`, which is off by default, nothing changes.
+
+```tsx
+import { createTheme, MantineProvider } from '@mantine/core';
+
+const theme = createTheme({ respectReducedMotion: true });
+```
+
 ## Responsive Size
 
 The `size` prop supports responsive values via Mantine's breakpoint objects. You can pass a single value or an object with breakpoint keys to change the clock size at different screen widths:
