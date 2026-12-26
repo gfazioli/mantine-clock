@@ -172,6 +172,13 @@ describe('useClock', () => {
     expect(result.current.year).toBeGreaterThanOrEqual(2024);
   });
 
+  it('reports year 0 until the first effect', () => {
+    const years: number[] = [];
+    renderHook(() => years.push(callHook({}).year));
+    expect(years[0]).toBe(0);
+    expect(years.at(-1)).toBe(2024);
+  });
+
   // --- Timezone ---
 
   it('reads UTC by default and the reader timezone for an empty string', () => {

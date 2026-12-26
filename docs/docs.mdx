@@ -202,7 +202,7 @@ export const hooksData = {
       year: {
         name: 'year',
         type: { name: 'number' },
-        description: 'The current year',
+        description: 'The current year, 0 before the component is mounted',
         required: true,
         defaultValue: null,
       },
@@ -756,6 +756,16 @@ The hook returns an object with the following properties:
 
 <PropsTable component="useClockReturns" query="" data={hooksData} />
 
+Without a `timezone` the hook reads UTC; pass an empty string for the reader's own time, as `Clock.Digital` does.
+
+On the server, and until the first effect in the browser, there is no time to report: `year` is `0`, the other numbers are `0` or `1`, and the formatted strings are zeros. Check `year` to show a placeholder instead of midnight:
+
+```tsx
+const { year, formattedHours, formattedMinutes } = useClock({ timezone: '' });
+
+return <span>{year === 0 ? '--:--' : `${formattedHours}:${formattedMinutes}`}</span>;
+```
+
 #### Use case with Clock component
 
 While `useClock` reports the current time, you can still build a "start from a specific time" experience by treating the hook as a ticker and managing the displayed time in local state.
@@ -940,6 +950,10 @@ This demo showcases how to create a reverse countdown clock by combining the `Cl
 ## Clock.Digital
 
 The `Clock.Digital` compound component renders a digital clock display. It supports timezone, 12/24-hour format, AM/PM indicator, date display, custom separators, and Mantine size tokens.
+
+Without a `timezone` it shows the reader's time, as `Clock` does. Before version 4.3.0 it showed UTC: set `timezone="UTC"` to keep that.
+
+On the server, and before it mounts, it shows dashes instead of a time, in the same space, and is named "Clock". The parts that still wait have a `data-placeholder` attribute to style them.
 
 <Demo data={demos.digitalConfigurator} />
 
