@@ -2,7 +2,7 @@
 
 > React Clock components and hooks for Mantine with timezone support, countdown timers, customization options, and real-time updates.
 
-- Version: 4.3.0
+- Version: 4.3.1
 - Install: `npm install @gfazioli/mantine-clock`
 - Import: `import { Clock } from '@gfazioli/mantine-clock';`
 - Styles, required once at the root of the application, after `@mantine/core/styles.css`: `import '@gfazioli/mantine-clock/styles.css';`
